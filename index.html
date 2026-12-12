@@ -3278,5 +3278,1168 @@ window.addEventListener(
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================
+     Guitar FX Lab - STEP 6
+     Quantitative Experiments & Result Export
+
+     실험 1: WAV 입출력 정확도
+     실험 2: Gain별 THD 비교
+     실험 3: Delay 정확도 검증
+     실험 4: 기타 음원 비교 (선택)
+
+     CSV 및 PNG 저장
+     확대 파형 시각화 개선
+  ===================================================== */
+
+  const fs = 44100;
+  const f0 = 220;
+  const seconds = 2;
+  const amp = 0.5;
+
+  const $ = id => document.getElementById(id);
+
+  const num = (v, digits = 6) =>
+    Number.isFinite(v) ? v.toFixed(digits) : "N/A";
+
+  const sine = () =>
+    generateSine(f0, seconds, fs, amp);
+
+  const colors = ["#4cc9f0", "#ff6b6b"];
+
+  /* ===== 1. 확대 파형 시각화 개선 ===== */
+
+  // 짧은 확대 파형은 샘플을 연속선으로 연결한다.
+  const oldWave = drawWaveform;
+
+  drawWaveform = function(
+    canvas, samples, rate, color, duration
+  ) {
+
+    // 전체 파형은 기존 최소/최대 방식 유지
+    if (!samples || !duration || duration > 0.020001) {
+      return oldWave(
+        canvas, samples, rate, color, duration
+      );
+    }
+
+    const c = canvas.getContext("2d");
+
+    const l = 58;
+    const r = canvas.width - 18;
+    const t = 24;
+    const b = canvas.height - 35;
+
+    const X = ms =>
+      l + ms / (duration * 1000) * (r-l);
+
+    const Y = a =>
+      t + (1-a) / 2 * (b-t);
+
+    c.fillStyle = "#0d0d0d";
+    c.fillRect(0, 0, canvas.width, canvas.height);
+
+    c.font = "11px Arial";
+    c.textBaseline = "middle";
+
+    c.strokeStyle = "#303030";
+    c.fillStyle = "#aaa";
+    c.lineWidth = 1;
+
+    function line(x, y, u, v) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(u, v);
+      c.stroke();
+    }
+
+    // 시간축 눈금
+    for (let i = 0; i <= 5; i++) {
+
+      const ms = duration * 1000 * i / 5;
+
+      line(X(ms), t, X(ms), b);
+
+      c.textAlign = "center";
+
+      c.fillText(
+        Number(ms.toFixed(3)),
+        X(ms),
+        b + 11
+      );
+    }
+
+    // 진폭축 눈금
+    for (const a of [-1, -0.5, 0, 0.5, 1]) {
+
+      line(l, Y(a), r, Y(a));
+
+      c.textAlign = "right";
+
+      c.fillText(a, l-6, Y(a));
+    }
+
+    c.textAlign = "center";
+
+    c.fillText(
+      "Time (ms)",
+      (l+r)/2,
+      canvas.height-8
+    );
+
+    c.save();
+    c.translate(12, (t+b)/2);
+    c.rotate(-Math.PI/2);
+    c.fillText("Amplitude", 0, 0);
+    c.restore();
+
+    // 진폭 +1과 -1 경계에서 선이 잘리지 않게 한다.
+    c.save();
+
+    c.beginPath();
+    c.rect(l, t-1, r-l, b-t+2);
+    c.clip();
+
+    c.strokeStyle = color;
+    c.lineWidth = 1.5;
+
+    c.beginPath();
+
+    const n = Math.min(
+      samples.length,
+      Math.ceil(duration*rate)
+    );
+
+    for (let i = 0; i < n; i++) {
+
+      const x = X(i/rate*1000);
+      const y = Y(samples[i]);
+
+      if (i === 0) {
+        c.moveTo(x, y);
+      } else {
+        c.lineTo(x, y);
+      }
+    }
+
+    if (n === 1) {
+      c.lineTo(l+1, Y(samples[0]));
+    }
+
+    c.stroke();
+    c.restore();
+
+    c.fillStyle = color;
+    c.textAlign = "left";
+
+    c.fillText(
+      color === colors[0] ? "Input" : "Output",
+      l,
+      10
+    );
+  };
+
+  /* ===== 2. WAV 입출력 오차 실험 ===== */
+
+  /*
+     원본 사인파를 WAV로 변환한 후 다시 읽어
+     양자화 과정에서 발생하는 오차를 측정한다.
+
+     Max Error = max(|x[n] - y[n]|)
+
+     RMSE = sqrt(sum((x[n]-y[n])^2)/N)
+
+     16-bit PCM의 1 LSB = 1/32768
+  */
+
+  runWavIoExperiment = function() {
+
+    const x = sine();
+
+    const d = decodeWav(
+      encodeWav(x, fs, 16)
+    );
+
+    const y = d.samples;
+
+    const same = x.length === y.length;
+
+    if (!same) {
+      return {
+        same,
+        max: null,
+        rmse: null,
+        lsb: null,
+        pass: false
+      };
+    }
+
+    let max = 0;
+    let sum = 0;
+
+    for (let i = 0; i < x.length; i++) {
+
+      const e = x[i] - y[i];
+
+      max = Math.max(max, Math.abs(e));
+
+      sum += e * e;
+    }
+
+    return {
+      same,
+      max,
+
+      rmse: Math.sqrt(sum/x.length),
+
+      lsb: max * 32768,
+
+      pass:
+        max <= 1/32768 &&
+        d.sampleRate === fs &&
+        d.bitDepth === 16
+    };
+  };
+
+  /* ===== 3. Gain별 THD 실험 ===== */
+
+  /*
+     220Hz, 2초, 진폭 0.5 사인파에
+     Gain 1~8의 Overdrive와 Distortion 적용.
+
+     2~9차 고조파 THD를 계산하여 비교한다.
+  */
+
+  runGainThdExperiment = function() {
+
+    const x = sine();
+
+    return {
+
+      clean: calculateTHD(x, fs, f0, 9),
+
+      rows: EXPERIMENT_GAIN_LIST.map(gain => ({
+
+        gain,
+
+        od: calculateTHD(
+          applyOverdrive(x, gain),
+          fs, f0, 9
+        ),
+
+        dist: calculateTHD(
+          applyDistortion(x, gain),
+          fs, f0, 9
+        )
+
+      }))
+    };
+  };
+
+  /* ===== 4. Delay 정확도 실험 ===== */
+
+  /*
+     2초 임펄스 신호에 100~500ms Delay 적용.
+
+     실제 출력 신호에서 Echo 위치를 탐색하여
+     설정 시간과 측정 시간의 차이를 계산한다.
+
+     성공 기준: 시간 오차 1 sample 이하
+  */
+
+  runDelayExperiment = function() {
+
+    const x = generateImpulse(seconds, fs, 0);
+
+    return EXPERIMENT_DELAY_LIST_MS.map(ms => {
+
+      const y = applyDelay(x, fs, ms, 30);
+
+      const m = measureDelay(x, y, fs, ms);
+
+      return {
+
+        ms,
+
+        measured: m?.measuredDelayMs ?? null,
+
+        error: m?.errorMs ?? null,
+
+        percent: m?.errorPercent ?? null,
+
+        samples: m?.measuredDelaySamples ?? null,
+
+        length: y.length,
+
+        pass:
+          m !== null &&
+          m.errorMs <= 1000/fs &&
+          y.length ===
+            x.length + Math.round(fs*ms/1000)
+      };
+    });
+  };
+
+  /* ===== 5. 기타 WAV 비교 실험 ===== */
+
+  /*
+     일반 기타 음원은 여러 주파수 성분이
+     포함되어 있으므로 THD 평가에 사용하지 않는다.
+
+     대신 최대 절대 진폭(Peak),
+     RMS 진폭 및 재생 시간을 비교한다.
+  */
+
+  function guitarExperiment() {
+
+    if (inputSourceType !== "wav" || !inputSignal) {
+      return null;
+    }
+
+    const x = inputSignal;
+    const rate = sampleRate;
+
+    function stats(name, y) {
+
+      let peak = 0;
+      let sum = 0;
+
+      for (const v of y) {
+
+        peak = Math.max(peak, Math.abs(v));
+
+        sum += v*v;
+      }
+
+      return {
+        name,
+        peak,
+        rms: Math.sqrt(sum/y.length),
+        duration: y.length/rate
+      };
+    }
+
+    return {
+
+      file: inputName,
+
+      rate,
+
+      rows: [
+
+        stats("Clean", x),
+
+        stats(
+          "Overdrive G4",
+          applyOverdrive(x, 4)
+        ),
+
+        stats(
+          "Distortion G4",
+          applyDistortion(x, 4)
+        ),
+
+        stats(
+          "Delay 300ms Mix30%",
+          applyDelay(x, rate, 300, 30)
+        )
+      ]
+    };
+  }
+
+  /* ===== 6. 실험 그래프 출력 ===== */
+
+  function chart(
+    canvas,
+    title,
+    xLabel,
+    yLabel,
+    xs,
+    series,
+    yMax
+  ) {
+
+    const c = canvas.getContext("2d");
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const l = 65;
+    const r = w-25;
+    const t = 38;
+    const b = h-42;
+
+    const X = i =>
+      l + (r-l)*i/Math.max(1, xs.length-1);
+
+    const Y = v =>
+      b - (b-t)*v/yMax;
+
+    c.fillStyle = "#0d0d0d";
+
+    c.fillRect(0, 0, w, h);
+
+    // 그래프 제목
+    c.font = "13px Arial";
+    c.textBaseline = "middle";
+    c.fillStyle = "#eee";
+    c.textAlign = "left";
+
+    c.fillText(title, l, 14);
+
+    c.font = "11px Arial";
+    c.strokeStyle = "#333";
+    c.lineWidth = 1;
+
+    // 세로축 눈금 및 격자
+    for (let j = 0; j <= 5; j++) {
+
+      const v = yMax*j/5;
+
+      const y = Y(v);
+
+      c.beginPath();
+      c.moveTo(l, y);
+      c.lineTo(r, y);
+      c.stroke();
+
+      c.textAlign = "right";
+      c.fillStyle = "#aaa";
+
+      c.fillText(num(v, 0), l-7, y);
+    }
+
+    // 가로축 눈금
+    xs.forEach((x, i) => {
+
+      c.textAlign = "center";
+
+      c.fillText(x, X(i), b+12);
+    });
+
+    // 축 이름
+    c.textAlign = "center";
+
+    c.fillText(xLabel, (l+r)/2, h-9);
+
+    c.save();
+    c.translate(13, (t+b)/2);
+    c.rotate(-Math.PI/2);
+    c.fillText(yLabel, 0, 0);
+    c.restore();
+
+    // 데이터 계열 출력
+    series.forEach((s, j) => {
+
+      c.strokeStyle = s.color;
+      c.fillStyle = s.color;
+      c.lineWidth = 2;
+
+      // 두 번째 계열은 점선으로 구분
+      c.setLineDash(j === 1 ? [5,4] : []);
+
+      c.beginPath();
+
+      let started = false;
+
+      s.values.forEach((v, i) => {
+
+        if (!Number.isFinite(v)) {
+
+          started = false;
+          return;
+        }
+
+        if (!started) {
+
+          c.moveTo(X(i), Y(v));
+
+          started = true;
+
+        } else {
+
+          c.lineTo(X(i), Y(v));
+        }
+      });
+
+      c.stroke();
+
+      c.setLineDash([]);
+
+      // 측정 지점 표시
+      s.values.forEach((v, i) => {
+
+        if (!Number.isFinite(v)) return;
+
+        c.beginPath();
+
+        c.arc(
+          X(i),
+          Y(v),
+          j === 1 ? 4 : 2.5,
+          0,
+          2*Math.PI
+        );
+
+        if (j === 1) {
+          c.stroke();
+        } else {
+          c.fill();
+        }
+      });
+
+      // 범례
+      c.textAlign = "right";
+
+      c.fillText(
+        s.name,
+        r-j*145,
+        14
+      );
+    });
+  }
+
+  /* ===== 7. 실험 결과 표 출력 ===== */
+
+  function table(id, rows) {
+
+    const body = $(id);
+
+    body.replaceChildren();
+
+    rows.forEach(row => {
+
+      const tr = body.insertRow();
+
+      row.forEach(v => {
+
+        tr.insertCell().textContent = String(v);
+      });
+    });
+  }
+
+  /* ===== 8. 전체 자동 실험 실행 ===== */
+
+  runExperiments = function() {
+
+    try {
+
+      const wav = runWavIoExperiment();
+
+      const thd = runGainThdExperiment();
+
+      const delay = runDelayExperiment();
+
+      const guitar = guitarExperiment();
+
+      // THD 성공 기준
+      const thdPass =
+        Number.isFinite(thd.clean) &&
+        thd.clean < 0.1 &&
+        thd.rows.every(r =>
+          Number.isFinite(r.od) &&
+          Number.isFinite(r.dist)
+        ) &&
+        thd.rows.at(-1).dist >
+          thd.rows[0].dist;
+
+      // 실제 계산 결과 저장
+      experimentResults = {
+
+        wav,
+        thd,
+        delay,
+        guitar,
+        thdPass
+      };
+
+      // 실험 1: WAV 정확도
+      table("tbodyWavIoError", [
+
+        ["Max Abs Error", num(wav.max,12)],
+
+        ["RMSE", num(wav.rmse,12)],
+
+        ["Error (LSB)", num(wav.lsb,6)],
+
+        ["샘플 수 일치", wav.same ? "YES" : "NO"],
+
+        ["1 LSB 기준", wav.pass ? "PASS" : "FAIL"]
+
+      ]);
+
+      // 실험 2: THD 결과
+      table(
+        "tbodyGainThd",
+
+        thd.rows.map(r => [
+
+          r.gain,
+
+          num(r.od),
+
+          num(r.dist)
+        ])
+      );
+
+      // 실험 3: Delay 결과
+      table(
+        "tbodyDelayAccuracy",
+
+        delay.map(r => [
+
+          r.ms,
+
+          num(r.measured,3),
+
+          num(r.error),
+
+          num(r.percent,4)
+        ])
+      );
+
+      $("cleanThdResult").textContent =
+
+        "Clean THD: " +
+        num(thd.clean,9) +
+        "% / 판정: " +
+        (thdPass ? "PASS" : "FAIL");
+
+      // Gain vs THD 그래프
+      chart(
+
+        $("canvasExperiment"),
+
+        "Gain vs THD",
+
+        "Gain",
+
+        "THD (%)",
+
+        thd.rows.map(r => r.gain),
+
+        [
+          {
+            name: "Overdrive",
+            color: colors[0],
+            values: thd.rows.map(r => r.od)
+          },
+
+          {
+            name: "Distortion",
+            color: colors[1],
+            values: thd.rows.map(r => r.dist)
+          }
+        ],
+
+        50
+      );
+
+      // 설정 Delay vs 측정 Delay 그래프
+      chart(
+
+        $("canvasDelayExperiment"),
+
+        "Set vs measured delay",
+
+        "Set delay (ms)",
+
+        "Delay (ms)",
+
+        delay.map(r => r.ms),
+
+        [
+          {
+            name: "Set",
+            color: colors[0],
+            values: delay.map(r => r.ms)
+          },
+
+          {
+            name: "Measured",
+            color: colors[1],
+            values: delay.map(r => r.measured)
+          }
+        ],
+
+        600
+      );
+
+      // 실험 4: 실제 기타 음원
+      $("guitarExperimentNote").textContent =
+
+        guitar
+
+          ? guitar.file +
+            " / " +
+            guitar.rate +
+            " Hz (Mono)"
+
+          : "WAV 입력 없음: 선택 실험 생략";
+
+      table(
+
+        "tbodyGuitarExperiment",
+
+        guitar
+
+          ? guitar.rows.map(r => [
+
+              r.name,
+
+              num(r.peak,6),
+
+              num(r.rms,6),
+
+              num(r.duration,3)
+            ])
+
+          : []
+      );
+
+      // 필수 실험 성공 여부
+      const passed = [
+
+        wav.pass,
+
+        thdPass,
+
+        delay.every(r => r.pass)
+
+      ].filter(Boolean).length;
+
+      $("experimentNote").textContent =
+
+        `필수 실험 ${passed}/3 PASS | ` +
+        "44100 Hz, 2 s, sine 220 Hz / A=0.5, " +
+        "Delay Mix 30%";
+
+      updateFeatureButtons();
+
+      setStatusMessage(
+        "정량 실험 완료: " + passed + "/3 PASS"
+      );
+
+    } catch(e) {
+
+      experimentResults = null;
+
+      updateFeatureButtons();
+
+      console.error(e);
+
+      setStatusMessage(
+        "실험 실패: " + e.message,
+        true
+      );
+    }
+  };
+
+  /* ===== 9. 파일 다운로드 보조 함수 ===== */
+
+  function saveBlob(blob, name) {
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = name;
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    a.remove();
+
+    setTimeout(
+      () => URL.revokeObjectURL(url),
+      1000
+    );
+  }
+
+  /* ===== 10. CSV 결과 저장 ===== */
+
+  exportCSV = function() {
+
+    if (!experimentResults) return;
+
+    const {
+      wav,
+      thd,
+      delay,
+      guitar,
+      thdPass
+    } = experimentResults;
+
+    const rows = [[
+
+      "Experiment",
+      "Condition",
+      "Metric",
+      "Value",
+      "Unit"
+
+    ]];
+
+    const add = (
+      exp, cond, metric, value, unit = ""
+    ) => rows.push([
+
+      exp,
+      cond,
+      metric,
+      value ?? "N/A",
+      unit
+
+    ]);
+
+    // 실험 조건
+    add("Setup","Sine","Sample rate",fs,"Hz");
+
+    add("Setup","Sine","Frequency",f0,"Hz");
+
+    add("Setup","Sine","Duration",seconds,"s");
+
+    add("Setup","Sine","Amplitude",amp);
+
+    add("Setup","Delay","Mix",30,"%");
+
+    // WAV 실험
+    add(
+      "WAV","Round trip","Max error",wav.max
+    );
+
+    add(
+      "WAV","Round trip","RMSE",wav.rmse
+    );
+
+    add(
+      "WAV","Round trip","Error",wav.lsb,"LSB"
+    );
+
+    add(
+      "WAV","Round trip","Same length",wav.same
+    );
+
+    add(
+      "WAV","Round trip","PASS",wav.pass
+    );
+
+    // THD 실험
+    add(
+      "THD","Clean","THD 2-9",thd.clean,"%"
+    );
+
+    add(
+      "THD","Summary","PASS",thdPass
+    );
+
+    thd.rows.forEach(r => {
+
+      add(
+        "THD",
+        "Gain " + r.gain,
+        "Overdrive",
+        r.od,
+        "%"
+      );
+
+      add(
+        "THD",
+        "Gain " + r.gain,
+        "Distortion",
+        r.dist,
+        "%"
+      );
+    });
+
+    // Delay 실험
+    delay.forEach(r => {
+
+      const k = r.ms + " ms";
+
+      add("Delay",k,"Measured",r.measured,"ms");
+
+      add("Delay",k,"Error",r.error,"ms");
+
+      add("Delay",k,"Relative error",r.percent,"%");
+
+      add("Delay",k,"Delay samples",r.samples,"samples");
+
+      add("Delay",k,"Output length",r.length,"samples");
+
+      add("Delay",k,"PASS",r.pass);
+    });
+
+    // 기타 WAV 비교
+    if (guitar) {
+
+      add(
+        "Guitar","Input","Filename",guitar.file
+      );
+
+      add(
+        "Guitar","Input","Sample rate",guitar.rate,"Hz"
+      );
+
+      guitar.rows.forEach(r => {
+
+        add("Guitar",r.name,"Peak",r.peak);
+
+        add("Guitar",r.name,"RMS",r.rms);
+
+        add("Guitar",r.name,"Duration",r.duration,"s");
+      });
+    }
+
+    // CSV 특수문자 처리
+    const csv = rows.map(r =>
+
+      r.map(v =>
+
+        '"' +
+        String(v).replace(/"/g,'""') +
+        '"'
+
+      ).join(",")
+
+    ).join("\r\n");
+
+    // Excel 한글 호환을 위한 UTF-8 BOM
+    saveBlob(
+
+      new Blob(
+        ["\uFEFF", csv],
+        {type:"text/csv;charset=utf-8"}
+      ),
+
+      "experiment_results.csv"
+    );
+  };
+
+  /* ===== 11. 그래프 PNG 저장 ===== */
+
+  exportGraph = function() {
+
+    if (!experimentResults) return;
+
+    const choice = $("graphChoice").value;
+
+    let canvas;
+
+    if (choice === "waveform_comparison") {
+
+      if (!outputSignal) {
+
+        setStatusMessage(
+          "먼저 이펙터를 적용하세요.",
+          true
+        );
+
+        return;
+      }
+
+      // 입력과 출력 파형을 하나의 이미지로 결합
+      const a = $("canvasInputWaveform");
+
+      const b = $("canvasOutputWaveform");
+
+      canvas = document.createElement("canvas");
+
+      canvas.width = a.width + b.width;
+
+      canvas.height = Math.max(a.height,b.height);
+
+      const c = canvas.getContext("2d");
+
+      c.fillStyle = "#0d0d0d";
+
+      c.fillRect(
+        0, 0,
+        canvas.width,
+        canvas.height
+      );
+
+      c.drawImage(a,0,0);
+
+      c.drawImage(b,a.width,0);
+
+    } else if (choice === "spectrum_comparison") {
+
+      if (!outputSignal) {
+
+        setStatusMessage(
+          "먼저 이펙터를 적용하세요.",
+          true
+        );
+
+        return;
+      }
+
+      canvas = $("canvasSpectrum");
+
+    } else {
+
+      canvas = $(
+
+        choice === "thd_comparison"
+
+          ? "canvasExperiment"
+
+          : "canvasDelayExperiment"
+      );
+    }
+
+    canvas.toBlob(blob => {
+
+      if (blob) {
+
+        saveBlob(blob,choice+".png");
+      }
+
+    }, "image/png");
+  };
+
+  /* ===== 12. 실험 기능 활성화 ===== */
+
+  Object.assign(FEATURE_READY, {
+
+    runExperiments: true,
+
+    exportCSV: true,
+
+    exportGraph: true
+  });
+
+  /* ===== 13. STEP 6 UI 추가 ===== */
+
+  window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+      const panel = $("experimentPanel");
+
+      // Clean 기준 THD 표시
+      const note = document.createElement("p");
+
+      note.id = "cleanThdResult";
+
+      note.className = "todo-note";
+
+      note.textContent = "Clean THD: 미측정";
+
+      $("canvasExperiment")
+        .parentElement.before(note);
+
+      // Delay 그래프 및 기타 실험 표 추가
+      const extra = document.createElement("div");
+
+      extra.innerHTML = `
+
+        <div class="canvas-box">
+
+          <label>Delay 정확도 그래프</label>
+
+          <canvas
+            id="canvasDelayExperiment"
+            width="1060"
+            height="240">
+          </canvas>
+
+        </div>
+
+        <h3>④ 기타 WAV 비교 (선택)</h3>
+
+        <p
+          class="todo-note"
+          id="guitarExperimentNote">
+          WAV 업로드 후 실험 실행
+        </p>
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>Effect</th>
+
+              <th>Peak</th>
+
+              <th>RMS</th>
+
+              <th>Duration (s)</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody id="tbodyGuitarExperiment"></tbody>
+
+        </table>
+      `;
+
+      panel.appendChild(extra);
+
+      drawPlaceholder(
+        $("canvasDelayExperiment"),
+        "실험 미실행"
+      );
+
+      // 다운로드할 그래프 선택
+      const select = document.createElement("select");
+
+      select.id = "graphChoice";
+
+      select.setAttribute(
+        "aria-label",
+        "다운로드할 그래프"
+      );
+
+      select.style.cssText =
+        "background:#222;" +
+        "color:#eee;" +
+        "padding:7px;" +
+        "border:1px solid #555";
+
+      [
+
+        ["thd_comparison","Gain vs THD"],
+
+        ["delay_verification","Delay 정확도"],
+
+        ["waveform_comparison","현재 입력/출력 파형"],
+
+        ["spectrum_comparison","현재 FFT 스펙트럼"]
+
+      ].forEach(([value,label]) =>
+
+        select.add(new Option(label,value))
+      );
+
+      $("btnExportGraph").before(select);
+
+      // 개발 단계 표시
+      document.querySelector("footer").textContent =
+
+        "Guitar FX Lab - 소프트웨어랩 Term Project - " +
+        "Step 6: Quantitative Experiments";
+
+      updateFeatureButtons();
+
+      setStatusMessage(
+
+        "[STEP 6] 자동 실험 및 CSV/PNG 저장 구현 완료."
+      );
+    }
+  );
+
+})();
+</script>
+
 </body>
 </html>
