@@ -2462,5 +2462,821 @@ window.addEventListener(
 );
 
 </script>
+
+
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================
+     Guitar FX Lab - STEP 5
+     Waveform / FFT / THD
+
+     기존 STEP 4 기능 유지
+     1. 시간 영역 파형 분석
+     2. 20ms 확대 기능
+     3. Radix-2 FFT
+     4. 주파수 스펙트럼 비교
+     5. 2~9차 고조파 THD 계산
+  ===================================================== */
+
+  let zoom20ms = false;
+
+  const IN = "#4cc9f0";
+  const OUT = "#ff6b6b";
+  const FLOOR_DB = -100;
+
+  /* ===== 1. Canvas 공통 좌표축 ===== */
+
+  function axes(
+    canvas,
+    xMax,
+    yMin,
+    yMax,
+    xName,
+    yName,
+    yTicks
+  ) {
+    const c = canvas.getContext("2d");
+
+    const l = 58;
+    const r = canvas.width - 18;
+    const t = 24;
+    const b = canvas.height - 35;
+
+    const X = x => l + x / xMax * (r - l);
+
+    const Y = y =>
+      b - (y - yMin) / (yMax - yMin) * (b - t);
+
+    c.fillStyle = "#0d0d0d";
+    c.fillRect(0, 0, canvas.width, canvas.height);
+
+    c.font = "11px Arial";
+    c.textBaseline = "middle";
+    c.lineWidth = 1;
+
+    function line(x1, y1, x2, y2) {
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+    }
+
+    c.strokeStyle = "#303030";
+    c.fillStyle = "#aaa";
+
+    // 가로축 눈금
+    for (let i = 0; i <= 5; i++) {
+      const v = xMax * i / 5;
+
+      line(X(v), t, X(v), b);
+
+      c.textAlign = "center";
+
+      c.fillText(
+        Number(v.toPrecision(4)).toString(),
+        X(v),
+        b + 11
+      );
+    }
+
+    // 세로축 눈금
+    for (const v of yTicks) {
+      line(l, Y(v), r, Y(v));
+
+      c.textAlign = "right";
+      c.fillText(String(v), l - 6, Y(v));
+    }
+
+    c.textAlign = "center";
+
+    c.fillText(
+      xName,
+      (l + r) / 2,
+      canvas.height - 8
+    );
+
+    c.save();
+    c.translate(12, (t + b) / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillText(yName, 0, 0);
+    c.restore();
+
+    return { c, l, r, t, b, X, Y };
+  }
+
+  /* ===== 2. 시간 영역 파형 ===== */
+
+  // 입력과 출력에 동일한 시간 및 진폭 축을 적용한다.
+  drawWaveform = function (
+    canvas,
+    samples,
+    fs,
+    color,
+    duration
+  ) {
+    if (!samples || !samples.length) {
+      drawPlaceholder(canvas, "신호 없음");
+      return;
+    }
+
+    const sec = duration || samples.length / fs;
+
+    const {
+      c, l, r, t, b, X, Y
+    } = axes(
+      canvas,
+      sec * 1000,
+      -1,
+      1,
+      "Time (ms)",
+      "Amplitude",
+      [-1, -0.5, 0, 0.5, 1]
+    );
+
+    const count = Math.min(
+      samples.length,
+      Math.ceil(sec * fs)
+    );
+
+    c.save();
+
+    c.beginPath();
+    c.rect(l, t, r - l, b - t);
+    c.clip();
+
+    c.strokeStyle = color;
+    c.lineWidth = 1.3;
+
+    c.beginPath();
+
+    if (count <= r - l) {
+
+      // 샘플 수가 적으면 모든 샘플을 연결한다.
+      for (let i = 0; i < count; i++) {
+        const x = X(i / fs * 1000);
+        const y = Y(samples[i]);
+
+        if (i === 0) {
+          c.moveTo(x, y);
+        } else {
+          c.lineTo(x, y);
+        }
+      }
+
+      if (count === 1) {
+        c.lineTo(X(0) + 1, Y(samples[0]));
+      }
+
+    } else {
+
+      // 긴 신호는 픽셀 구간별 최솟값과 최댓값을
+      // 사용하여 중요한 피크가 사라지지 않게 한다.
+      for (let p = 0; p < r - l; p++) {
+
+        const a = Math.floor(
+          p * sec * fs / (r - l)
+        );
+
+        const z = Math.min(
+          count,
+          Math.floor(
+            (p + 1) * sec * fs / (r - l)
+          )
+        );
+
+        if (a >= z) continue;
+
+        let lo = Infinity;
+        let hi = -Infinity;
+
+        for (let i = a; i < z; i++) {
+          lo = Math.min(lo, samples[i]);
+          hi = Math.max(hi, samples[i]);
+        }
+
+        c.moveTo(l + p, Y(lo));
+
+        c.lineTo(
+          l + p,
+          Y(hi) - (lo === hi ? 0.5 : 0)
+        );
+      }
+    }
+
+    c.stroke();
+    c.restore();
+
+    c.fillStyle = color;
+    c.textAlign = "left";
+
+    c.fillText(
+      color === IN ? "Input" : "Output",
+      l,
+      10
+    );
+  };
+
+  /* ===== 3. Radix-2 FFT 구현 ===== */
+
+  /*
+     FFT(Fast Fourier Transform)는
+     시간 영역의 신호를 주파수 영역으로 변환한다.
+
+     1. 분석 구간 선택
+     2. Hann Window 적용
+     3. Bit Reversal
+     4. Butterfly 연산
+     5. 단측 진폭 스펙트럼 계산
+
+     외부 FFT 라이브러리를 사용하지 않는다.
+  */
+
+  calculateFFT = function (
+    samples,
+    fs,
+    size = FFT_SIZE,
+    start
+  ) {
+    if (!samples || !samples.length) {
+      return null;
+    }
+
+    if (
+      !Number.isInteger(size) ||
+      size < 2 ||
+      (size & (size - 1))
+    ) {
+      throw new Error(
+        "FFT size must be a power of two"
+      );
+    }
+
+    // 입력 신호 중앙에서 FFT 분석 구간 선택
+    const offset =
+      start === undefined
+        ? Math.max(
+            0,
+            Math.floor(
+              (samples.length - size) / 2
+            )
+          )
+        : start;
+
+    const M = Math.min(
+      size,
+      Math.max(0, samples.length - offset)
+    );
+
+    if (!M) return null;
+
+    // 복소수의 실수부와 허수부
+    const re = new Float64Array(size);
+    const im = new Float64Array(size);
+
+    let windowSum = 0;
+
+    // Hann Window 적용
+    // 신호가 짧으면 나머지 구간은 0으로 유지
+    for (let i = 0; i < M; i++) {
+
+      const w = M > 2
+        ? 0.5 - 0.5 *
+          Math.cos(2 * Math.PI * i / (M - 1))
+        : 1;
+
+      re[i] = samples[offset + i] * w;
+      windowSum += w;
+    }
+
+    // Bit Reversal
+    for (let i = 1, j = 0; i < size; i++) {
+
+      let bit = size >> 1;
+
+      while (j & bit) {
+        j ^= bit;
+        bit >>= 1;
+      }
+
+      j ^= bit;
+
+      if (i < j) {
+        const temp = re[i];
+        re[i] = re[j];
+        re[j] = temp;
+      }
+    }
+
+    // Butterfly 연산
+    // 길이 2, 4, 8, ... N 순서로 계산
+    for (let len = 2; len <= size; len *= 2) {
+
+      const half = len / 2;
+
+      for (let j = 0; j < half; j++) {
+
+        const angle =
+          -2 * Math.PI * j / len;
+
+        const wr = Math.cos(angle);
+        const wi = Math.sin(angle);
+
+        for (let i = j; i < size; i += len) {
+
+          const k = i + half;
+
+          const tr =
+            wr * re[k] - wi * im[k];
+
+          const ti =
+            wr * im[k] + wi * re[k];
+
+          re[k] = re[i] - tr;
+          im[k] = im[i] - ti;
+
+          re[i] += tr;
+          im[i] += ti;
+        }
+      }
+    }
+
+    // 양의 주파수 영역만 사용
+    const frequencies =
+      new Float32Array(size / 2 + 1);
+
+    const magnitudes =
+      new Float32Array(size / 2 + 1);
+
+    for (let k = 0; k <= size / 2; k++) {
+
+      frequencies[k] = k * fs / size;
+
+      // 단측 진폭 스펙트럼 및 Hann Window 보정
+      const scale =
+        (k === 0 || k === size / 2)
+          ? 1
+          : 2;
+
+      magnitudes[k] =
+        scale *
+        Math.hypot(re[k], im[k]) /
+        windowSum;
+    }
+
+    return {
+      frequencies,
+      magnitudes
+    };
+  };
+
+  /* ===== 4. 주파수 스펙트럼 시각화 ===== */
+
+  drawSpectrum = function (
+    canvas,
+    inputSpec,
+    outputSpec
+  ) {
+    const spec = inputSpec || outputSpec;
+
+    if (!spec) {
+      drawPlaceholder(
+        canvas,
+        "스펙트럼 미계산"
+      );
+      return;
+    }
+
+    const fMax = Math.min(
+      5000,
+      spec.frequencies[
+        spec.frequencies.length - 1
+      ]
+    );
+
+    const {
+      c, l, r, t, b, X, Y
+    } = axes(
+      canvas,
+      fMax,
+      FLOOR_DB,
+      10,
+      "Frequency (Hz)",
+      "Magnitude (dBFS)",
+      [-100, -80, -60, -40, -20, 0, 10]
+    );
+
+    function trace(s, color) {
+
+      if (!s) return;
+
+      c.save();
+
+      c.beginPath();
+      c.rect(l, t, r - l, b - t);
+      c.clip();
+
+      c.strokeStyle = color;
+      c.lineWidth = 1.5;
+
+      c.beginPath();
+
+      for (
+        let k = 0;
+        k < s.frequencies.length;
+        k++
+      ) {
+
+        const f = s.frequencies[k];
+
+        // 동일한 Full Scale 기준을 사용한다.
+        // 입력/출력을 개별 정규화하지 않는다.
+        const db = Math.max(
+          FLOOR_DB,
+          20 * Math.log10(
+            Math.max(
+              1e-12,
+              s.magnitudes[k]
+            )
+          )
+        );
+
+        if (k === 0) {
+          c.moveTo(X(f), Y(db));
+        } else {
+          c.lineTo(X(f), Y(db));
+        }
+
+        if (f >= fMax) break;
+      }
+
+      c.stroke();
+      c.restore();
+    }
+
+    // 입력 신호와 출력 신호를 같은 그래프에 표시
+    trace(inputSpec, IN);
+    trace(outputSpec, OUT);
+
+    // 범례
+    c.textAlign = "left";
+
+    c.fillStyle = IN;
+    c.fillText("Input", l, 10);
+
+    if (outputSpec) {
+      c.fillStyle = OUT;
+      c.fillText("Output", l + 70, 10);
+    }
+  };
+
+  /* ===== 5. THD 계산 ===== */
+
+  /*
+     THD: Total Harmonic Distortion
+     총고조파왜율
+
+     THD = sqrt(A2^2 + ... + A9^2) / A1 * 100
+
+     A1: 기본 주파수 진폭
+     A2 ~ A9: 2~9차 고조파 진폭
+
+     FFT bin 위치에 의한 오차를 줄이기 위해
+     전체 테스트 사인파에서 해당 주파수 성분을
+     사인/코사인 투영으로 직접 계산한다.
+  */
+
+  calculateTHD = function (
+    samples,
+    fs,
+    f0,
+    harmonicCount = 9
+  ) {
+    if (
+      !samples ||
+      !samples.length ||
+      !(fs > 0) ||
+      !(f0 > 0) ||
+      !Number.isInteger(harmonicCount) ||
+      harmonicCount < 2 ||
+      harmonicCount * f0 >= fs / 2
+    ) {
+      return null;
+    }
+
+    // k차 고조파의 진폭을 계산한다.
+    function amplitude(k) {
+
+      let s = 0;
+      let c = 0;
+
+      const w =
+        2 * Math.PI * k * f0 / fs;
+
+      for (
+        let n = 0;
+        n < samples.length;
+        n++
+      ) {
+        s += samples[n] *
+          Math.sin(w * n);
+
+        c += samples[n] *
+          Math.cos(w * n);
+      }
+
+      return (
+        2 * Math.hypot(s, c) /
+        samples.length
+      );
+    }
+
+    // 기본 주파수 성분
+    const a1 = amplitude(1);
+
+    // 기본파가 없으면 THD를 계산할 수 없다.
+    if (
+      !Number.isFinite(a1) ||
+      a1 < 1e-10
+    ) {
+      return null;
+    }
+
+    // 2~9차 고조파 제곱합
+    let power = 0;
+
+    for (
+      let k = 2;
+      k <= harmonicCount;
+      k++
+    ) {
+      power += amplitude(k) ** 2;
+    }
+
+    const result =
+      100 * Math.sqrt(power) / a1;
+
+    return Number.isFinite(result)
+      ? result
+      : null;
+  };
+
+  /* ===== 6. 파형 화면 갱신 ===== */
+
+  function renderWaveforms() {
+
+    if (!inputSignal) return;
+
+    // Delay 적용 시 길어진 출력 신호까지 표시
+    const sec = Math.max(
+      inputSignal.length,
+      outputSignal?.length || 0
+    ) / sampleRate;
+
+    // 전체 보기 또는 처음 20ms 확대
+    const duration = zoom20ms
+      ? Math.min(0.02, sec)
+      : sec;
+
+    drawWaveform(
+      getElement("canvasInputWaveform"),
+      inputSignal,
+      sampleRate,
+      IN,
+      duration
+    );
+
+    drawWaveform(
+      getElement("canvasOutputWaveform"),
+      outputSignal,
+      sampleRate,
+      OUT,
+      duration
+    );
+  }
+
+  /* ===== 7. 전체 신호 분석 갱신 ===== */
+
+  function renderAnalysis() {
+
+    if (!inputSignal) return;
+
+    renderWaveforms();
+
+    // 입력 신호 중앙의 동일한 시간 구간을 분석한다.
+    const start = Math.max(
+      0,
+      Math.floor(
+        (inputSignal.length - FFT_SIZE) / 2
+      )
+    );
+
+    const a = calculateFFT(
+      inputSignal,
+      sampleRate,
+      FFT_SIZE,
+      start
+    );
+
+    // 입력이 FFT 크기보다 짧은 경우에도
+    // 입력과 출력에서 동일한 구간을 사용한다.
+    const end = start + Math.min(
+      FFT_SIZE,
+      inputSignal.length - start
+    );
+
+    const b = outputSignal
+      ? calculateFFT(
+          outputSignal.subarray(0, end),
+          sampleRate,
+          FFT_SIZE,
+          start
+        )
+      : null;
+
+    drawSpectrum(
+      getElement("canvasSpectrum"),
+      a,
+      b
+    );
+
+    const readout =
+      getElement("readoutThd");
+
+    readout.textContent = "N/A";
+
+    if (!outputSignal) {
+      readout.textContent = "-";
+      return;
+    }
+
+    // 순수 테스트 사인파에 대해서만 THD 계산
+    // 일반 기타 음원과 Delay는 THD 평가에서 제외
+    if (
+      inputSourceType === "sine" &&
+      lastAppliedEffect?.type !== "delay"
+    ) {
+
+      const thd = calculateTHD(
+        outputSignal,
+        sampleRate,
+        DEFAULT_SINE_FREQUENCY,
+        9
+      );
+
+      if (thd !== null) {
+        readout.textContent =
+          thd.toFixed(4) + " %";
+      }
+    }
+  }
+
+  /* ===== 8. 기존 UI 함수와 연결 ===== */
+
+  /*
+     기존 함수에서 Placeholder가 파형을
+     다시 덮어쓰지 않도록 수정한다.
+
+     현재 설정과 마지막으로 적용된 출력 설정의
+     비교 기능은 그대로 유지한다.
+  */
+
+  refreshEffectStatusDisplay = function () {
+
+    const note =
+      getElement("effectSyncNote");
+
+    if (!outputSignal || !lastAppliedEffect) {
+
+      note.textContent =
+        "아직 처리된 출력 신호가 없습니다. " +
+        "Apply Effect를 누르세요.";
+
+      note.classList.remove("warn");
+      return;
+    }
+
+    const synced =
+      isCurrentSettingAppliedToOutput();
+
+    note.textContent =
+      "현재 출력 신호: " +
+      formatEffectLabel(lastAppliedEffect) +
+      (
+        synced
+          ? " - 현재 선택한 설정과 일치합니다."
+          : " - 설정 변경됨. Apply Effect를 다시 누르세요. " +
+            "(그래프·재생·저장은 이전 적용값 기준)"
+      );
+
+    note.classList.toggle(
+      "warn",
+      !synced
+    );
+  };
+
+  // 기존 입력 처리 함수 실행 후 분석 화면 갱신
+  const oldSetInput = setInputSignal;
+
+  setInputSignal = function (...args) {
+
+    oldSetInput(...args);
+
+    renderAnalysis();
+  };
+
+  // 기존 이펙터 적용 함수 실행 후 분석 화면 갱신
+  const oldApply = applyEffect;
+
+  applyEffect = function () {
+
+    const prev = outputSignal;
+
+    oldApply();
+
+    if (
+      outputSignal &&
+      outputSignal !== prev
+    ) {
+      renderAnalysis();
+    }
+  };
+
+  /* ===== 9. STEP 5 UI 초기화 ===== */
+
+  window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+      const panel =
+        getElement("analysisPanel");
+
+      // 파형 확대 및 전체 보기 버튼 추가
+      const row =
+        document.createElement("div");
+
+      row.className = "row";
+
+      const btn =
+        document.createElement("button");
+
+      btn.textContent =
+        "처음 20ms 확대";
+
+      btn.addEventListener(
+        "click",
+        () => {
+
+          zoom20ms = !zoom20ms;
+
+          btn.textContent = zoom20ms
+            ? "전체 파형 보기"
+            : "처음 20ms 확대";
+
+          renderWaveforms();
+        }
+      );
+
+      row.appendChild(btn);
+
+      panel.querySelector("h2").after(row);
+
+      // THD 측정 범위를 명확히 표시
+      getElement(
+        "readoutThd"
+      ).previousElementSibling.textContent =
+        "THD (2~9차, %)";
+
+      // 분석 조건 설명 추가
+      const note =
+        document.createElement("p");
+
+      note.className = "todo-note";
+
+      note.textContent =
+        "THD: 생성한 220Hz 사인파의 Clean/Clipping 출력만 평가. " +
+        "FFT: 4096-point, 입력 중앙의 동일 구간, Hann window.";
+
+      panel.appendChild(note);
+
+      // 현재 개발 단계 갱신
+      document.querySelector(
+        "footer"
+      ).textContent =
+        "Guitar FX Lab - 경희대학교 전자공학과 " +
+        "소프트웨어랩 Term Project - " +
+        "Step 5: Waveform, FFT & THD";
+
+      setStatusMessage(
+        "[STEP 5] 파형, FFT, THD 분석 구현 완료. " +
+        "자동 실험은 다음 단계에서 구현됩니다."
+      );
+    }
+  );
+
+})();
+</script>
+
 </body>
 </html>
