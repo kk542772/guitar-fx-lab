@@ -136,6 +136,8 @@ th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: right; f
 th { background: var(--bg-inset); color: var(--text-sub); font-weight: normal; }
 td:first-child, th:first-child { text-align: left; }
 .todo-note { color: var(--text-sub); font-size: 12px; }
+/* 현재 설정과 마지막 출력 신호의 설정이 다를 때 강조 */
+.todo-note.warn { color: var(--accent); }
 footer { text-align: center; color: var(--text-sub); font-size: 11px; padding: 10px 0; }
 </style>
 </head>
@@ -148,7 +150,7 @@ footer { text-align: center; color: var(--text-sub); font-size: 11px; padding: 1
     <p>Digital Guitar Effects &amp; Signal Analysis</p>
   </header>
 
-  <div class="status-bar" id="statusMessage">[STEP 2] WAV 입출력 / 사인파·임펄스 생성 / 재생 / Clean 모드가 구현되었습니다. 이펙터·분석·실험은 이후 단계에서 구현됩니다.</div>
+  <div class="status-bar" id="statusMessage">[STEP 3] Overdrive(tanh 소프트 클리핑)와 Distortion(하드 클리핑)이 구현되었습니다. Delay·파형·FFT·THD·실험은 이후 단계에서 구현됩니다.</div>
 
   <!-- ============ 2. 입력 신호 영역 ============ -->
   <section class="panel" id="inputPanel">
@@ -212,6 +214,8 @@ footer { text-align: center; color: var(--text-sub); font-size: 11px; padding: 1
     <div class="row">
       <button id="btnApplyEffect" class="primary" data-feature="applyEffect" disabled>Apply Effect</button>
     </div>
+    <!-- 현재 선택한 설정과 마지막으로 처리된 출력 신호의 설정을 구분해서 보여주는 안내문 -->
+    <p class="todo-note" id="effectSyncNote"></p>
   </section>
 
   <!-- ============ 4. 오디오 재생 영역 ============ -->
@@ -287,14 +291,14 @@ footer { text-align: center; color: var(--text-sub); font-size: 11px; padding: 1
     </div>
   </section>
 
-  <footer>Guitar FX Lab - 경희대학교 전자공학과 소프트웨어랩 Term Project - Step 2: WAV I/O &amp; Signal Generation</footer>
+  <footer>Guitar FX Lab - 경희대학교 전자공학과 소프트웨어랩 Term Project - Step 3: Overdrive &amp; Distortion</footer>
 </div>
 
 <script>
 "use strict";
 
 /* =====================================================================
- * Guitar FX Lab - index.html (Step 2: WAV 입출력 / 신호 생성 / 재생 / Clean)
+ * Guitar FX Lab - index.html (Step 3: Overdrive / Distortion)
  *
  * 연계 강의
  *  - 1-1강: 사인파 생성 및 샘플링     -> generateSine, generateImpulse
@@ -302,10 +306,13 @@ footer { text-align: center; color: var(--text-sub); font-size: 11px; padding: 1
  *  - 8강  : 1차원 이산 컨볼루션        -> applyDelay, measureDelay (임펄스 응답 관점)
  *  - 13강 : GitHub 및 바이브 코딩      -> 기능별 커밋
  *
- * STEP 2 구현 범위
- *  [구현] decodeWav, loadWav, encodeWav, generateSine, generateImpulse,
- *         playAudio, stopAudio, applyEffect(Clean만), downloadWav
- *  [미구현] Overdrive / Distortion / Delay, 파형·FFT·스펙트럼·THD·Delay 측정,
+ * STEP 2 구현 범위 (완료)
+ *  decodeWav, loadWav, encodeWav, generateSine, generateImpulse,
+ *  playAudio, stopAudio, applyEffect(Clean), downloadWav
+ * STEP 3 구현 범위
+ *  [구현] applyOverdrive (tanh 소프트 클리핑), applyDistortion (하드 클리핑),
+ *         applyEffect(Clean / Overdrive / Distortion), 설정-출력 불일치 안내
+ *  [미구현] Delay, 파형·FFT·스펙트럼·THD·Delay 측정,
  *           자동 실험, CSV/그래프 내보내기
  * ===================================================================== */
 
@@ -319,7 +326,7 @@ const FEATURE_READY = {
   loadWav: true,           // STEP 2 구현 완료
   generateSine: true,      // STEP 2 구현 완료
   generateImpulse: true,   // STEP 2 구현 완료
-  applyEffect: true,       // STEP 2: Clean 모드만 구현 (IMPLEMENTED_EFFECTS 참고)
+  applyEffect: true,       // STEP 3: Clean / Overdrive / Distortion 구현 (IMPLEMENTED_EFFECTS 참고)
   playAudio: true,         // STEP 2 구현 완료 (재생 / 정지)
   downloadWav: true,       // STEP 2 구현 완료
   runExperiments: false,   // TODO: 측정 함수 구현 후 true
@@ -330,8 +337,8 @@ const FEATURE_READY = {
 // 이펙터별 구현 여부. 구현한 단계에서 해당 항목만 true로 바꾼다.
 const IMPLEMENTED_EFFECTS = {
   clean: true,
-  overdrive: false,    // TODO: applyOverdrive 구현 후 true
-  distortion: false,   // TODO: applyDistortion 구현 후 true
+  overdrive: true,     // STEP 3 구현 완료 (tanh 소프트 클리핑)
+  distortion: true,    // STEP 3 구현 완료 (하드 클리핑)
   delay: false         // TODO: applyDelay 구현 후 true
 };
 
@@ -341,6 +348,8 @@ const DEFAULT_SIGNAL_DURATION = 2.0;   // 생성 신호 길이 (초)
 const DEFAULT_SINE_AMPLITUDE = 0.5;    // 사인파 진폭 (-0.5 ~ +0.5)
 const DEFAULT_IMPULSE_INDEX = 0;       // 임펄스 위치 n0 (샘플 번호)
 const PLAYBACK_VOLUME = 0.5;           // 재생 전용 음량 (신호 배열은 바꾸지 않음)
+const MIN_DRIVE_GAIN = 1;              // Overdrive / Distortion Gain 최솟값 (UI 슬라이더와 동일)
+const MAX_DRIVE_GAIN = 8;              // Overdrive / Distortion Gain 최댓값 (UI 슬라이더와 동일)
 const FFT_SIZE = 4096;                 // FFT 크기 (2의 거듭제곱)
 
 // 정량적 실험 설정 (실험 표의 행 구성에 사용)
@@ -555,6 +564,7 @@ function setInputSignal(newSamples, newSampleRate, newSourceType, newBitDepth, n
     getElement("canvasInputWaveform"),
     "입력 신호 준비됨 (" + newSamples.length + " samples)\n파형 표시는 이후 단계에서 구현"
   );
+  refreshEffectStatusDisplay();        // 출력이 사라졌으므로 안내문 갱신
   updateFeatureButtons();
 }
 
@@ -871,33 +881,66 @@ function generateImpulse(durationSec, sampleRateHz, impulseIndex) {
 
 /* ---------------------------------------------------------------------
  * 6. 이펙터 함수 (입력 배열은 수정하지 않고 새 Float32Array를 반환)
- *    STEP 2에서는 구현하지 않는다. (Clean 모드는 applyEffect 안에서 처리)
+ *    STEP 3: Overdrive / Distortion 구현. Delay는 이후 단계에서 구현한다.
+ *    (Clean 모드는 applyEffect 안에서 처리)
  * ------------------------------------------------------------------- */
 
 /**
- * Overdrive: 부드러운 비선형 클리핑 (예: tanh)
- * @param {Float32Array} inputSamples
- * @param {number} gain - 1 ~ 8
- * @returns {Float32Array}
+ * Gain 값이 Overdrive / Distortion에서 허용하는 범위(1 ~ 8)의 유한한 수인지 검사한다.
+ * @param {number} gain
+ * @param {string} functionName - 오류 메시지에 표시할 함수 이름
  */
-function applyOverdrive(inputSamples, gain) {
-  // TODO: y[n] = tanh(gain * x[n]) 형태의 soft clipping 구현
-  // TODO: 출력 레벨 보정(정규화) 여부 결정
-  notImplemented("applyOverdrive");
-  return null;
+function assertValidDriveGain(gain, functionName) {
+  if (typeof gain !== "number" || !isFinite(gain) || gain < MIN_DRIVE_GAIN || gain > MAX_DRIVE_GAIN) {
+    throw new RangeError(functionName + ": Gain은 " + MIN_DRIVE_GAIN + " ~ " + MAX_DRIVE_GAIN +
+                         " 범위의 숫자여야 합니다. (입력값 = " + gain + ")");
+  }
 }
 
 /**
- * Distortion: 강한 클리핑 (예: hard clipping)
+ * Overdrive: 부드러운 비선형 클리핑 (Soft Clipping)
+ *   y[n] = tanh(gain * x[n])
+ * 입력이 작으면 거의 선형(y ≈ gain * x)이고, 커질수록 +-1에 부드럽게 수렴한다.
+ * 별도의 정규화/음량 보정은 하지 않는다. 입력 배열은 수정하지 않는다.
  * @param {Float32Array} inputSamples
  * @param {number} gain - 1 ~ 8
- * @returns {Float32Array}
+ * @returns {Float32Array} 입력과 같은 길이의 새 배열
+ */
+function applyOverdrive(inputSamples, gain) {
+  if (!(inputSamples instanceof Float32Array)) {
+    throw new TypeError("applyOverdrive: Float32Array 입력이 필요합니다.");
+  }
+  assertValidDriveGain(gain, "applyOverdrive");
+
+  const overdriveSamples = new Float32Array(inputSamples.length);   // 새 배열 (원본 보호)
+  for (let sampleIndex = 0; sampleIndex < inputSamples.length; sampleIndex++) {
+    // 곡선형 포화: 입력을 gain배 증폭한 뒤 tanh로 -1 ~ +1 사이에 부드럽게 눌러 담는다.
+    overdriveSamples[sampleIndex] = Math.tanh(gain * inputSamples[sampleIndex]);
+  }
+  return overdriveSamples;
+}
+
+/**
+ * Distortion: 강한 비선형 클리핑 (Hard Clipping)
+ *   y[n] = max(-1, min(1, gain * x[n]))
+ * |gain * x| <= 1 구간은 선형, 그 바깥은 +-1로 잘라낸다. (꺾이는 모서리 발생)
+ * 별도의 정규화는 하지 않는다. 입력 배열은 수정하지 않는다.
+ * @param {Float32Array} inputSamples
+ * @param {number} gain - 1 ~ 8
+ * @returns {Float32Array} 입력과 같은 길이의 새 배열
  */
 function applyDistortion(inputSamples, gain) {
-  // TODO: y[n] = clamp(gain * x[n], -threshold, +threshold) 형태의 hard clipping 구현
-  // TODO: Overdrive와 음색 차이가 나도록 임계값/곡선 설계
-  notImplemented("applyDistortion");
-  return null;
+  if (!(inputSamples instanceof Float32Array)) {
+    throw new TypeError("applyDistortion: Float32Array 입력이 필요합니다.");
+  }
+  assertValidDriveGain(gain, "applyDistortion");
+
+  const distortionSamples = new Float32Array(inputSamples.length);  // 새 배열 (원본 보호)
+  for (let sampleIndex = 0; sampleIndex < inputSamples.length; sampleIndex++) {
+    // 증폭 후 -1 ~ +1을 넘는 부분은 평평하게 잘라낸다. (파형의 위아래가 납작해짐)
+    distortionSamples[sampleIndex] = Math.max(-1, Math.min(1, gain * inputSamples[sampleIndex]));
+  }
+  return distortionSamples;
 }
 
 /**
@@ -919,8 +962,128 @@ function applyDelay(inputSamples, sampleRateHz, delayTimeMs, mixPercent) {
 }
 
 /**
- * 선택된 이펙터를 입력 신호에 적용하고 화면을 갱신한다.
- * STEP 2: Clean 모드만 구현. (입력 신호의 복사본을 출력 신호로 저장)
+ * 이펙터 정보({type, params})를 사람이 읽을 수 있는 문자열로 만든다.
+ * 예) "Overdrive (Gain 3)", "Clean"
+ * @param {{type: string, params: Object}} effectInfo
+ * @returns {string}
+ */
+function formatEffectLabel(effectInfo) {
+  if (effectInfo === null) {
+    return "없음";
+  }
+  switch (effectInfo.type) {
+    case "clean":
+      return "Clean";
+    case "overdrive":
+      return "Overdrive (Gain " + effectInfo.params.gain + ")";
+    case "distortion":
+      return "Distortion (Gain " + effectInfo.params.gain + ")";
+    case "delay":
+      return "Delay";   // TODO: Delay 구현 단계에서 시간/믹스 표시 추가
+    default:
+      return String(effectInfo.type);
+  }
+}
+
+/**
+ * 현재 UI에서 선택한 이펙터/Gain이 마지막으로 처리된 출력 신호의 설정과 같은지 검사한다.
+ * 출력 신호가 없으면 false.
+ */
+function isCurrentSettingAppliedToOutput() {
+  if (outputSignal === null || lastAppliedEffect === null) {
+    return false;
+  }
+  const selectedEffectType = getSelectedEffectType();
+  const effectParams = getEffectParams();
+  if (lastAppliedEffect.type !== selectedEffectType) {
+    return false;
+  }
+  switch (selectedEffectType) {
+    case "clean":
+      return true;
+    case "overdrive":
+      return lastAppliedEffect.params.gain === effectParams.overdriveGain;
+    case "distortion":
+      return lastAppliedEffect.params.gain === effectParams.distortionGain;
+    default:
+      return false;   // Delay 등 미구현 이펙터는 적용된 출력이 있을 수 없음
+  }
+}
+
+/**
+ * 출력 신호의 설정 안내를 갱신한다.
+ *  - 효과 안내문(effectSyncNote): 마지막 출력의 설정, 현재 선택과의 일치 여부
+ *  - 출력 파형 Canvas: 마지막으로 적용한 이펙터/Gain 정보 (실제 파형은 이후 단계에서 구현)
+ * 슬라이더/라디오가 바뀔 때, 효과를 적용할 때, 새 입력을 불러올 때 호출한다.
+ */
+function refreshEffectStatusDisplay() {
+  const noteElement = getElement("effectSyncNote");
+
+  if (outputSignal === null || lastAppliedEffect === null) {
+    noteElement.textContent = "아직 처리된 출력 신호가 없습니다. 이펙터와 Gain을 선택한 뒤 Apply Effect를 누르세요.";
+    noteElement.classList.remove("warn");
+    return;
+  }
+
+  const appliedLabel = formatEffectLabel(lastAppliedEffect);
+  const isSynced = isCurrentSettingAppliedToOutput();
+  if (isSynced) {
+    noteElement.textContent = "현재 출력 신호: " + appliedLabel + " - 현재 선택한 설정과 일치합니다.";
+    noteElement.classList.remove("warn");
+  } else {
+    noteElement.textContent = "현재 출력 신호: " + appliedLabel + " - 선택/설정이 변경되었습니다. Apply Effect를 다시 눌러야 반영됩니다. (재생·다운로드는 위 출력 신호 기준)";
+    noteElement.classList.add("warn");
+  }
+
+  // 출력 파형 Canvas에 실제 적용한 이펙터/Gain 표시 (파형 계산은 아직 하지 않음)
+  let canvasMessage = "출력 신호 준비됨: " + appliedLabel + ", " + outputSignal.length + " samples\n파형 표시는 이후 단계에서 구현";
+  if (!isSynced) {
+    canvasMessage += "\n(현재 선택한 설정과 다름 - Apply Effect 필요)";
+  }
+  drawPlaceholder(getElement("canvasOutputWaveform"), canvasMessage);
+}
+
+/**
+ * 출력 신호가 정상인지 검사한다. (모든 이펙터 공통)
+ *  - 샘플 수가 입력과 같은가
+ *  - 모든 값이 유한한가 (NaN / Infinity 없음)
+ *  - 모든 값이 -1.0 ~ +1.0 범위인가
+ * @param {Float32Array} candidateSignal - 검사할 출력 신호
+ * @param {Float32Array} referenceSignal - 비교 기준 입력 신호
+ * @returns {{ok: boolean, message: string, peakAbs: number}}
+ */
+function validateOutputSignal(candidateSignal, referenceSignal) {
+  if (!(candidateSignal instanceof Float32Array)) {
+    return { ok: false, message: "출력 신호가 Float32Array가 아닙니다.", peakAbs: 0 };
+  }
+  if (candidateSignal.length !== referenceSignal.length) {
+    return {
+      ok: false,
+      message: "출력 샘플 수(" + candidateSignal.length + ")가 입력 샘플 수(" + referenceSignal.length + ")와 다릅니다.",
+      peakAbs: 0
+    };
+  }
+  let peakAbs = 0;
+  for (let sampleIndex = 0; sampleIndex < candidateSignal.length; sampleIndex++) {
+    const sampleValue = candidateSignal[sampleIndex];
+    if (!isFinite(sampleValue)) {
+      return { ok: false, message: "유한하지 않은 값(NaN/Infinity)이 있습니다. (index = " + sampleIndex + ")", peakAbs: peakAbs };
+    }
+    const absValue = Math.abs(sampleValue);
+    if (absValue > peakAbs) {
+      peakAbs = absValue;
+    }
+  }
+  if (peakAbs > 1.0) {
+    return { ok: false, message: "진폭이 -1.0 ~ +1.0 범위를 벗어났습니다. (최대 절대값 = " + peakAbs + ")", peakAbs: peakAbs };
+  }
+  return { ok: true, message: "", peakAbs: peakAbs };
+}
+
+/**
+ * 선택된 이펙터를 "원본 입력 신호"에 적용하고 화면을 갱신한다.
+ * STEP 3: Clean / Overdrive / Distortion 구현. (Delay는 미구현)
+ * 항상 inputSignal에서 시작하므로 이전 outputSignal에 효과가 중복 적용되지 않는다.
  */
 function applyEffect() {
   if (inputSignal === null) {
@@ -928,63 +1091,86 @@ function applyEffect() {
     return;
   }
 
+  // 버튼을 누른 시점의 설정을 한 번만 읽어서 계산과 기록에 똑같이 사용한다.
   const selectedEffectType = getSelectedEffectType();
   const effectParams = getEffectParams();
   let newOutputSignal = null;
   let appliedParams = {};
 
-  switch (selectedEffectType) {
-    case "clean":
-      // 원본 배열과 메모리를 공유하지 않도록 복사본을 만든다.
-      newOutputSignal = new Float32Array(inputSignal);
-      appliedParams = {};
-      break;
+  try {
+    switch (selectedEffectType) {
+      case "clean":
+        // 원본 배열과 메모리를 공유하지 않도록 복사본을 만든다.
+        newOutputSignal = new Float32Array(inputSignal);
+        appliedParams = {};
+        break;
 
-    case "overdrive":
-      // TODO: newOutputSignal = applyOverdrive(inputSignal, effectParams.overdriveGain);
-      //       appliedParams = { gain: effectParams.overdriveGain };
-      setStatusMessage("Overdrive는 아직 구현되지 않았습니다. (이후 단계에서 구현 예정)", true);
-      return;
+      case "overdrive":
+        // y[n] = tanh(gain * x[n])
+        newOutputSignal = applyOverdrive(inputSignal, effectParams.overdriveGain);
+        appliedParams = { gain: effectParams.overdriveGain };
+        break;
 
-    case "distortion":
-      // TODO: newOutputSignal = applyDistortion(inputSignal, effectParams.distortionGain);
-      //       appliedParams = { gain: effectParams.distortionGain };
-      setStatusMessage("Distortion은 아직 구현되지 않았습니다. (이후 단계에서 구현 예정)", true);
-      return;
+      case "distortion":
+        // y[n] = max(-1, min(1, gain * x[n]))
+        newOutputSignal = applyDistortion(inputSignal, effectParams.distortionGain);
+        appliedParams = { gain: effectParams.distortionGain };
+        break;
 
-    case "delay":
-      // TODO: newOutputSignal = applyDelay(inputSignal, sampleRate, effectParams.delayTimeMs, effectParams.delayMixPercent);
-      //       appliedParams = { delayTimeMs: ..., delayMixPercent: ... };
-      setStatusMessage("Delay는 아직 구현되지 않았습니다. (이후 단계에서 구현 예정)", true);
-      return;
+      case "delay":
+        // TODO: newOutputSignal = applyDelay(inputSignal, sampleRate, effectParams.delayTimeMs, effectParams.delayMixPercent);
+        //       appliedParams = { delayTimeMs: ..., delayMixPercent: ... };
+        setStatusMessage("Delay는 아직 구현되지 않았습니다. (이후 단계에서 구현 예정)", true);
+        return;
 
-    default:
-      setStatusMessage("알 수 없는 이펙터입니다: " + selectedEffectType, true);
-      return;
-  }
-
-  // Clean 모드 검증: 입력과 출력이 샘플 단위로 정확히 같아야 한다.
-  if (newOutputSignal.length !== inputSignal.length) {
-    setStatusMessage("[오류] 출력 신호 길이가 입력과 다릅니다.", true);
+      default:
+        setStatusMessage("알 수 없는 이펙터입니다: " + selectedEffectType, true);
+        return;
+    }
+  } catch (error) {
+    console.error(error);
+    setStatusMessage("[오류] 이펙터 적용 실패: " + error.message, true);
     return;
   }
-  for (let sampleIndex = 0; sampleIndex < inputSignal.length; sampleIndex++) {
-    if (newOutputSignal[sampleIndex] !== inputSignal[sampleIndex]) {
-      setStatusMessage("[오류] Clean 출력이 입력과 일치하지 않습니다. (index = " + sampleIndex + ")", true);
-      return;
+
+  // 공통 검증 (모든 이펙터): 샘플 수, 유한한 값, 진폭 범위
+  const validationResult = validateOutputSignal(newOutputSignal, inputSignal);
+  if (!validationResult.ok) {
+    setStatusMessage("[오류] 출력 신호 검증 실패: " + validationResult.message, true);
+    return;
+  }
+
+  // Clean 전용 검증: 입력과 출력이 샘플 단위로 정확히 같아야 한다.
+  // (Overdrive / Distortion은 값이 달라지는 것이 정상이므로 이 검사를 하지 않는다.)
+  if (selectedEffectType === "clean") {
+    for (let sampleIndex = 0; sampleIndex < inputSignal.length; sampleIndex++) {
+      if (newOutputSignal[sampleIndex] !== inputSignal[sampleIndex]) {
+        setStatusMessage("[오류] Clean 출력이 입력과 일치하지 않습니다. (index = " + sampleIndex + ")", true);
+        return;
+      }
     }
   }
 
+  // 모든 검증을 통과한 뒤에만 상태를 갱신한다. (실패 시 이전 출력은 그대로 유지)
   outputSignal = newOutputSignal;
   lastAppliedEffect = { type: selectedEffectType, params: appliedParams };
 
-  // 파형 그리기(drawWaveform)는 이후 단계에서 구현. 지금은 안내 문구만 표시한다.
-  drawPlaceholder(
-    getElement("canvasOutputWaveform"),
-    "출력 신호 준비됨 (Clean, " + outputSignal.length + " samples)\n파형 표시는 이후 단계에서 구현"
-  );
+  refreshEffectStatusDisplay();   // 안내문 및 출력 Canvas에 적용한 이펙터/Gain 표시
   updateFeatureButtons();
-  setStatusMessage("Clean 적용 완료: 출력 신호가 입력 신호와 동일합니다. '처리음 재생' 또는 'WAV 다운로드'를 사용하세요.");
+
+  const appliedLabel = formatEffectLabel(lastAppliedEffect);
+  const peakText = validationResult.peakAbs.toFixed(4);
+  if (selectedEffectType === "clean") {
+    setStatusMessage(
+      "적용 완료: " + appliedLabel + " / 출력 " + outputSignal.length + " samples / 입력과 동일 확인 / 최대 절대값 " + peakText +
+      " - '처리음 재생' 또는 'WAV 다운로드'를 사용하세요."
+    );
+  } else {
+    setStatusMessage(
+      "적용 완료: " + appliedLabel + " / 출력 " + outputSignal.length + " samples / 최대 절대값 " + peakText +
+      " - '처리음 재생' 또는 'WAV 다운로드'를 사용하세요."
+    );
+  }
 }
 
 /* ---------------------------------------------------------------------
@@ -1140,8 +1326,8 @@ function downloadWav() {
 }
 
 /* ---------------------------------------------------------------------
- * 8. 분석 함수 (파형 / FFT / THD / Delay) - STEP 2에서는 미구현
- *    (STEP 2의 코드에서는 이 함수들을 호출하지 않는다.)
+ * 8. 분석 함수 (파형 / FFT / THD / Delay) - STEP 3에서도 미구현
+ *    (STEP 3의 코드에서도 이 함수들을 호출하지 않는다.)
  * ------------------------------------------------------------------- */
 
 /**
@@ -1226,7 +1412,7 @@ function measureDelay(inputSamples, outputSamples, sampleRateHz, expectedDelayMs
 }
 
 /* ---------------------------------------------------------------------
- * 9. 정량적 실험 (보조 함수 포함) - STEP 2에서는 미구현
+ * 9. 정량적 실험 (보조 함수 포함) - STEP 3에서도 미구현
  * ------------------------------------------------------------------- */
 
 // 실험 1: WAV 입출력 오차 (encodeWav -> decodeWav 왕복)
@@ -1337,14 +1523,18 @@ function bindEvents() {
     radio.addEventListener("change", function () {
       updateEffectControlsUI();
       updateFeatureButtons();   // 미구현 이펙터를 선택하면 Apply 버튼이 비활성화됨
+      refreshEffectStatusDisplay();   // 선택 변경 시 "다시 Apply 필요" 안내 갱신
       const selectedEffectType = getSelectedEffectType();
       if (IMPLEMENTED_EFFECTS[selectedEffectType] !== true) {
-        setStatusMessage("선택한 이펙터(" + selectedEffectType + ")는 아직 구현되지 않아 적용할 수 없습니다. 현재는 Clean만 가능합니다.");
+        setStatusMessage("선택한 이펙터(" + selectedEffectType + ")는 아직 구현되지 않아 적용할 수 없습니다. 현재는 Clean / Overdrive / Distortion만 가능합니다.");
       }
     });
   });
   ["overdriveGain", "distortionGain", "delayTime", "delayMix"].forEach(function (sliderId) {
-    getElement(sliderId).addEventListener("input", updateParamDisplays);
+    getElement(sliderId).addEventListener("input", function () {
+      updateParamDisplays();
+      refreshEffectStatusDisplay();   // Gain 변경 시 "다시 Apply 필요" 안내 갱신
+    });
   });
   getElement("btnApplyEffect").addEventListener("click", applyEffect);
 
@@ -1354,7 +1544,7 @@ function bindEvents() {
   getElement("btnStopAudio").addEventListener("click", stopAudio);
   getElement("btnDownloadWav").addEventListener("click", downloadWav);
 
-  // ---- 실험 (STEP 2에서는 버튼 비활성) ----
+  // ---- 실험 (STEP 3에서도 버튼 비활성) ----
   getElement("btnRunExperiment").addEventListener("click", runExperiments);
   getElement("btnExportCSV").addEventListener("click", exportCSV);
   getElement("btnExportGraph").addEventListener("click", exportGraph);
@@ -1367,6 +1557,7 @@ function initApp() {
   updateSignalInfoDisplay();
   renderExperimentPlaceholders();
   resetAnalysisDisplay();
+  refreshEffectStatusDisplay();
   updateFeatureButtons();
 }
 
