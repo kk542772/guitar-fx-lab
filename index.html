@@ -1,13 +1,11 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guitar FX Lab</title>
-
 <style>
-/* ===== 기본 테마 ===== */
+/* ===== 기본 테마 (어두운 기타 멀티이펙터 느낌) ===== */
 :root {
   --bg-body: #121212;
   --bg-panel: #1e1e1e;
@@ -15,14 +13,12 @@
   --border: #333333;
   --text-main: #e8e8e8;
   --text-sub: #9a9a9a;
-  --accent: #ff9f1c;
+  --accent: #ff9f1c;       /* 앰프 램프 느낌의 주황색 */
   --accent-dim: #7a4d0d;
-  --signal-in: #4cc9f0;
-  --signal-out: #ff6b6b;
+  --signal-in: #4cc9f0;    /* 입력 신호 색 */
+  --signal-out: #ff6b6b;   /* 출력 신호 색 */
 }
-
 * { box-sizing: border-box; }
-
 body {
   margin: 0;
   padding: 16px;
@@ -32,34 +28,18 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
+.app { max-width: 1100px; margin: 0 auto; }
 
-.app {
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-/* ===== 상단 제목 ===== */
+/* ===== 상단 제목 영역 ===== */
 .app-header {
   border-bottom: 3px solid var(--accent);
   padding-bottom: 10px;
   margin-bottom: 12px;
 }
+.app-header h1 { margin: 0; font-size: 28px; letter-spacing: 1px; color: var(--accent); }
+.app-header p { margin: 2px 0 0; color: var(--text-sub); letter-spacing: 2px; text-transform: uppercase; font-size: 12px; }
 
-.app-header h1 {
-  margin: 0;
-  font-size: 28px;
-  letter-spacing: 1px;
-  color: var(--accent);
-}
-
-.app-header p {
-  margin: 2px 0 0;
-  color: var(--text-sub);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  font-size: 12px;
-}
-
+/* 상태 표시줄 */
 .status-bar {
   background: var(--bg-inset);
   border: 1px solid var(--border);
@@ -70,11 +50,8 @@ body {
   font-family: Consolas, "Courier New", monospace;
   font-size: 12px;
 }
-
-.status-bar.error {
-  color: var(--signal-out);
-  border-color: #7a2b2b;
-}
+/* 오류 메시지일 때 (setStatusMessage의 두 번째 인자가 true) */
+.status-bar.error { color: var(--signal-out); border-color: #7a2b2b; }
 
 /* ===== 패널 ===== */
 .panel {
@@ -84,7 +61,6 @@ body {
   padding: 14px;
   margin-bottom: 12px;
 }
-
 .panel h2 {
   margin: 0 0 10px;
   font-size: 15px;
@@ -92,29 +68,12 @@ body {
   text-transform: uppercase;
   letter-spacing: 1px;
 }
-
-.panel h3 {
-  margin: 12px 0 6px;
-  font-size: 13px;
-  color: var(--text-main);
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 12px;
-}
+.panel h3 { margin: 12px 0 6px; font-size: 13px; color: var(--text-main); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 
 /* ===== 버튼 ===== */
-button {
+button, select {
   background: #2c2c2c;
   color: var(--text-main);
   border: 1px solid #555;
@@ -123,56 +82,18 @@ button {
   font-size: 13px;
   cursor: pointer;
 }
+button:hover:not(:disabled), select:hover { border-color: var(--accent); color: var(--accent); }
+button.primary { background: var(--accent-dim); border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
 
-button:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
+/* ===== 신호 정보 표시 ===== */
+.info-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; margin: 0; }
+.info-item { background: var(--bg-inset); border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; }
+.info-item dt { font-size: 11px; color: var(--text-sub); }
+.info-item dd { margin: 0; font-family: Consolas, "Courier New", monospace; word-break: break-all; }
 
-button.primary {
-  background: var(--accent-dim);
-  border-color: var(--accent);
-}
-
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* ===== 신호 정보 ===== */
-.info-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 6px;
-  margin: 0;
-}
-
-.info-item {
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 6px 10px;
-}
-
-.info-item dt {
-  font-size: 11px;
-  color: var(--text-sub);
-}
-
-.info-item dd {
-  margin: 0;
-  font-family: Consolas, "Courier New", monospace;
-  word-break: break-all;
-}
-
-/* ===== 이펙터 설정 ===== */
-.effect-selector {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
+/* ===== 이펙터 선택 (페달 느낌의 라디오 카드) ===== */
+.effect-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .effect-option {
   flex: 1 1 130px;
   border: 2px solid var(--border);
@@ -182,56 +103,18 @@ button:disabled {
   cursor: pointer;
   text-align: center;
 }
+.effect-option input { margin-right: 6px; accent-color: var(--accent); }
+.effect-option.selected { border-color: var(--accent); }
+.effect-option small { display: block; color: var(--text-sub); }
 
-.effect-option input {
-  margin-right: 6px;
-  accent-color: var(--accent);
-}
-
-.effect-option.selected {
-  border-color: var(--accent);
-}
-
-.effect-option small {
-  display: block;
-  color: var(--text-sub);
-}
-
-.param-row {
-  display: grid;
-  grid-template-columns: 130px 1fr 80px;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.param-row.inactive {
-  opacity: 0.35;
-}
-
-.param-row input[type="range"] {
-  width: 100%;
-  accent-color: var(--accent);
-}
-
-.param-value {
-  font-family: Consolas, "Courier New", monospace;
-  color: var(--accent);
-  text-align: right;
-}
+.param-row { display: grid; grid-template-columns: 130px 1fr 80px; gap: 10px; align-items: center; margin-bottom: 6px; }
+.param-row.inactive { opacity: 0.35; }
+.param-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+.param-value { font-family: Consolas, "Courier New", monospace; color: var(--accent); text-align: right; }
 
 /* ===== Canvas ===== */
-.canvas-box {
-  margin-bottom: 10px;
-}
-
-.canvas-box label {
-  display: block;
-  font-size: 12px;
-  color: var(--text-sub);
-  margin-bottom: 3px;
-}
-
+.canvas-box { margin-bottom: 10px; }
+.canvas-box label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 3px; }
 canvas {
   width: 100%;
   height: auto;
@@ -242,205 +125,122 @@ canvas {
 }
 
 /* ===== 측정값 표시 ===== */
-.readout-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.readout {
-  flex: 1 1 200px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 8px 12px;
-}
-
-.readout .label {
-  font-size: 11px;
-  color: var(--text-sub);
-}
-
-.readout .value {
-  font-family: Consolas, "Courier New", monospace;
-  font-size: 18px;
-  color: var(--accent);
-}
+.readout-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.readout { flex: 1 1 200px; background: var(--bg-inset); border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; }
+.readout .label { font-size: 11px; color: var(--text-sub); }
+.readout .value { font-family: Consolas, "Courier New", monospace; font-size: 18px; color: var(--accent); }
 
 /* ===== 실험 결과 표 ===== */
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-th, td {
-  border: 1px solid var(--border);
-  padding: 4px 8px;
-  text-align: right;
-  font-family: Consolas, "Courier New", monospace;
-}
-
-th {
-  background: var(--bg-inset);
-  color: var(--text-sub);
-  font-weight: normal;
-}
-
-td:first-child, th:first-child {
-  text-align: left;
-}
-
-.todo-note {
-  color: var(--text-sub);
-  font-size: 12px;
-}
-
-.todo-note.warn {
-  color: var(--accent);
-}
-
-footer {
-  text-align: center;
-  color: var(--text-sub);
-  font-size: 11px;
-  padding: 10px 0;
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: right; font-family: Consolas, "Courier New", monospace; }
+th { background: var(--bg-inset); color: var(--text-sub); font-weight: normal; }
+td:first-child, th:first-child { text-align: left; }
+.note { color: var(--text-sub); font-size: 12px; }
+/* 현재 설정과 마지막 출력 신호의 설정이 다를 때 강조 */
+.note.warn { color: var(--accent); }
+footer { text-align: center; color: var(--text-sub); font-size: 11px; padding: 10px 0; }
+.guide { margin: 6px 0; padding-left: 22px; }
+@media (max-width: 560px) {
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .param-row { grid-template-columns: 100px minmax(0, 1fr) 64px; }
+  .panel { padding: 10px; }
+  th, td { padding: 4px; overflow-wrap: anywhere; }
 }
 </style>
 </head>
-
 <body>
 <div class="app">
 
-  <!-- 1. 상단 제목 -->
+  <!-- ============ 1. 상단 제목 영역 ============ -->
   <header class="app-header">
     <h1>Guitar FX Lab</h1>
     <p>Digital Guitar Effects &amp; Signal Analysis</p>
   </header>
 
-  <div class="status-bar" id="statusMessage">
-    [STEP 4] Overdrive / Distortion / Delay 구현 완료.
-    임펄스로 실제 지연 시간을 측정할 수 있습니다.
-    파형·FFT·THD·자동 실험은 이후 단계에서 구현됩니다.
-  </div>
+  <div class="status-bar" id="statusMessage" role="status">[Version 1.0] 입력 신호를 선택하여 시작하세요.</div>
 
-  <!-- 2. 입력 신호 -->
-  <section class="panel" id="inputPanel">
+  <!-- 사용 방법: 정적 HTML로 작성하여 화면 구성과 동작 코드를 분리한다. -->
+  <section class="panel">
+    <h2>Quick Guide</h2>
+    <ol class="guide">
+      <li>기타 WAV 파일을 업로드하거나 테스트 신호를 생성합니다.</li>
+      <li>이펙터와 설정값을 선택하고 Apply Effect를 누릅니다.</li>
+      <li>원본과 처리음을 재생하고 파형 및 스펙트럼을 비교합니다.</li>
+      <li>Run Experiment로 정량적 결과를 확인하고 WAV, CSV, PNG를 저장합니다.</li>
+    </ol>
+    <p class="note">지원 형식: 16-bit PCM WAV, Mono/Stereo (Stereo는 Mono로 변환)</p>
+  </section>
+
+  <!-- 입력 신호 영역 -->
+  <section class="panel">
     <h2>Input Signal</h2>
-
     <div class="row">
-      <input type="file" id="wavFileInput"
-             accept=".wav,audio/wav,audio/x-wav" hidden>
-
-      <button id="btnLoadWav" disabled>
-        WAV 파일 업로드
-      </button>
-
-      <button id="btnGenerateSine" disabled>
-        220Hz 사인파 생성
-      </button>
-
-      <button id="btnGenerateImpulse" disabled>
-        임펄스 테스트 신호 생성
-      </button>
+      <!-- 실제 파일 선택창은 숨기고, 버튼이 클릭을 넘겨준다 -->
+      <input type="file" id="wavFileInput" accept=".wav,audio/wav,audio/x-wav" hidden>
+      <button id="btnLoadWav">WAV 파일 업로드</button>
+      <button id="btnGenerateSine">220Hz 사인파 생성</button>
+      <button id="btnGenerateImpulse">임펄스 테스트 신호 생성</button>
     </div>
-
     <dl class="info-list">
-      <div class="info-item">
-        <dt>파일명 / 신호 이름</dt>
-        <dd id="infoFileName">-</dd>
-      </div>
-
-      <div class="info-item">
-        <dt>샘플링 주파수</dt>
-        <dd id="infoSampleRate">-</dd>
-      </div>
-
-      <div class="info-item">
-        <dt>비트 수</dt>
-        <dd id="infoBitDepth">-</dd>
-      </div>
-
-      <div class="info-item">
-        <dt>재생 시간</dt>
-        <dd id="infoDuration">-</dd>
-      </div>
+      <div class="info-item"><dt>파일명 / 신호 이름</dt><dd id="infoFileName">-</dd></div>
+      <div class="info-item"><dt>샘플링 주파수</dt><dd id="infoSampleRate">-</dd></div>
+      <div class="info-item"><dt>비트 수</dt><dd id="infoBitDepth">-</dd></div>
+      <div class="info-item"><dt>재생 시간</dt><dd id="infoDuration">-</dd></div>
     </dl>
   </section>
 
-  <!-- 3. 이펙터 설정 -->
-  <section class="panel" id="effectPanel">
+  <!-- ============ 3. 이펙터 설정 영역 ============ -->
+  <section class="panel">
     <h2>Effect Settings</h2>
 
-    <div class="effect-selector" id="effectSelector">
-
+    <!-- 한 번에 하나의 이펙터만 선택 (라디오 버튼) -->
+    <div class="effect-selector">
       <label class="effect-option selected" data-effect="clean">
-        <input type="radio" name="effectType" value="clean" checked>
-        Clean
-        <small>원본 신호</small>
+        <input type="radio" name="effectType" value="clean" checked>Clean<small>원본 신호</small>
       </label>
-
       <label class="effect-option" data-effect="overdrive">
-        <input type="radio" name="effectType" value="overdrive">
-        Overdrive
-        <small>부드러운 클리핑</small>
+        <input type="radio" name="effectType" value="overdrive">Overdrive<small>부드러운 클리핑</small>
       </label>
-
       <label class="effect-option" data-effect="distortion">
-        <input type="radio" name="effectType" value="distortion">
-        Distortion
-        <small>강한 클리핑</small>
+        <input type="radio" name="effectType" value="distortion">Distortion<small>강한 클리핑</small>
       </label>
-
       <label class="effect-option" data-effect="delay">
-        <input type="radio" name="effectType" value="delay">
-        Delay
-        <small>지연 + 믹스</small>
+        <input type="radio" name="effectType" value="delay">Delay<small>지연 + 믹스</small>
       </label>
-
     </div>
 
     <div class="param-row" data-param-for="overdrive">
       <label for="overdriveGain">Overdrive Gain</label>
-      <input type="range" id="overdriveGain"
-             min="1" max="8" step="1" value="3">
+      <input type="range" id="overdriveGain" min="1" max="8" step="1" value="3">
       <span class="param-value" id="overdriveGainValue">3</span>
     </div>
-
     <div class="param-row" data-param-for="distortion">
       <label for="distortionGain">Distortion Gain</label>
-      <input type="range" id="distortionGain"
-             min="1" max="8" step="1" value="5">
+      <input type="range" id="distortionGain" min="1" max="8" step="1" value="5">
       <span class="param-value" id="distortionGainValue">5</span>
     </div>
-
     <div class="param-row" data-param-for="delay">
       <label for="delayTime">Delay Time</label>
-      <input type="range" id="delayTime"
-             min="100" max="500" step="10" value="300">
+      <input type="range" id="delayTime" min="100" max="500" step="10" value="300">
       <span class="param-value" id="delayTimeValue">300 ms</span>
     </div>
-
     <div class="param-row" data-param-for="delay">
       <label for="delayMix">Delay Mix</label>
-      <input type="range" id="delayMix"
-             min="0" max="50" step="5" value="30">
+      <input type="range" id="delayMix" min="0" max="50" step="5" value="30">
       <span class="param-value" id="delayMixValue">30 %</span>
     </div>
 
     <div class="row">
-      <button id="btnApplyEffect" class="primary" disabled>
-        Apply Effect
-      </button>
+      <button id="btnApplyEffect" class="primary" disabled>Apply Effect</button>
+      <button id="btnResetSettings">Reset Settings</button>
     </div>
-
-    <p class="todo-note" id="effectSyncNote"></p>
+    <!-- 현재 선택한 설정과 마지막으로 처리된 출력 신호의 설정을 구분해서 보여주는 안내문 -->
+    <p class="note" id="effectSyncNote"></p>
   </section>
 
-  <!-- 4. 오디오 재생 -->
-  <section class="panel" id="playbackPanel">
+  <!-- ============ 4. 오디오 재생 영역 ============ -->
+  <section class="panel">
     <h2>Audio Playback</h2>
-
     <div class="row">
       <button id="btnPlayOriginal" disabled>원본 재생</button>
       <button id="btnPlayProcessed" disabled>처리음 재생</button>
@@ -449,4371 +249,1130 @@ footer {
     </div>
   </section>
 
-  <!-- 5. 신호 분석 -->
-  <section class="panel" id="analysisPanel">
+  <!-- ============ 5. 신호 분석 영역 ============ -->
+  <section class="panel">
     <h2>Signal Analysis</h2>
-
+    <div class="row"><button id="btnZoom" disabled>최대 진폭 주변 20ms 확대</button></div>
     <div class="grid-2">
       <div class="canvas-box">
         <label>입력 파형 (Input Waveform)</label>
-        <canvas id="canvasInputWaveform"
-                width="520" height="180"></canvas>
+        <canvas id="canvasInputWaveform" width="520" height="180"></canvas>
       </div>
-
       <div class="canvas-box">
         <label>출력 파형 (Output Waveform)</label>
-        <canvas id="canvasOutputWaveform"
-                width="520" height="180"></canvas>
+        <canvas id="canvasOutputWaveform" width="520" height="180"></canvas>
       </div>
     </div>
-
     <div class="canvas-box">
       <label>주파수 스펙트럼 (입력 vs 출력)</label>
-      <canvas id="canvasSpectrum"
-              width="1060" height="240"></canvas>
+      <canvas id="canvasSpectrum" width="1060" height="240"></canvas>
     </div>
-
     <div class="readout-row">
-
-      <div class="readout">
-        <div class="label">THD (%)</div>
-        <div class="value" id="readoutThd">-</div>
-      </div>
-
-      <div class="readout">
-        <div class="label">설정 Delay 시간</div>
-        <div class="value" id="readoutDelaySet">-</div>
-      </div>
-
-      <div class="readout">
-        <div class="label">측정 Delay 시간</div>
-        <div class="value" id="readoutDelayMeasured">-</div>
-      </div>
-
-      <div class="readout">
-        <div class="label">Delay 오차</div>
-        <div class="value" id="readoutDelayError">-</div>
-      </div>
-
+      <div class="readout"><div class="label">THD (2~9차, %)</div><div class="value" id="readoutThd">-</div></div>
+      <div class="readout"><div class="label">설정 Delay 시간</div><div class="value" id="readoutDelaySet">-</div></div>
+      <div class="readout"><div class="label">측정 Delay 시간</div><div class="value" id="readoutDelayMeasured">-</div></div>
+      <div class="readout"><div class="label">Delay 오차</div><div class="value" id="readoutDelayError">-</div></div>
     </div>
+    <p class="note">확대 모드: 입력 최대 진폭 주변의 동일한 20ms 구간을 비교합니다. 상단에 실제 시간 범위, 가로축에 구간 내 상대 시간을 표시합니다.</p>
+    <p class="note">FFT: 입력 중앙의 동일 구간, 4096-point, Hann window. THD: 생성한 220Hz 사인파의 Clean/Clipping 출력만 평가합니다.</p>
   </section>
 
-  <!-- 6. 정량적 실험 -->
-  <section class="panel" id="experimentPanel">
+  <!-- 정량적 실험 영역 -->
+  <section class="panel">
     <h2>Quantitative Experiment</h2>
-
     <div class="row">
-      <button id="btnRunExperiment" class="primary" disabled>
-        Run Experiment
-      </button>
-
-      <button id="btnExportCSV" disabled>
-        CSV 다운로드
-      </button>
-
-      <button id="btnExportGraph" disabled>
-        그래프 다운로드
-      </button>
+      <button id="btnRunExperiment" class="primary">Run Experiment</button>
+      <button id="btnExportCSV" disabled>CSV 다운로드</button>
+      <select id="graphChoice" aria-label="다운로드할 그래프">
+        <option value="thd_comparison">Gain vs THD</option>
+        <option value="delay_verification">Delay 정확도</option>
+        <option value="waveform_comparison">현재 입력/출력 파형</option>
+        <option value="spectrum_comparison">현재 FFT 스펙트럼</option>
+      </select>
+      <button id="btnExportGraph" disabled>그래프 다운로드</button>
     </div>
-
-    <p class="todo-note" id="experimentNote">
-      실험을 아직 실행하지 않았습니다.
-      (값은 실제로 계산된 결과만 표시됩니다.)
-    </p>
+    <p class="note" id="experimentNote">실험을 아직 실행하지 않았습니다. (값은 실제로 계산된 결과만 표시됩니다.)</p>
 
     <div class="grid-2">
-
       <div>
         <h3>① WAV 입출력 오차</h3>
         <table>
-          <thead>
-            <tr><th>항목</th><th>값</th></tr>
-          </thead>
+          <thead><tr><th>항목</th><th>값</th></tr></thead>
           <tbody id="tbodyWavIoError"></tbody>
         </table>
       </div>
-
       <div>
         <h3>③ Delay 정확도 검증</h3>
         <table>
-          <thead>
-            <tr>
-              <th>설정(ms)</th>
-              <th>측정(ms)</th>
-              <th>오차(ms)</th>
-              <th>오차(%)</th>
-            </tr>
-          </thead>
+          <thead><tr><th>설정(ms)</th><th>측정(ms)</th><th>오차(ms)</th><th>오차(%)</th></tr></thead>
           <tbody id="tbodyDelayAccuracy"></tbody>
         </table>
       </div>
-
     </div>
-
     <h3>② Gain별 THD 비교</h3>
-
     <table>
-      <thead>
-        <tr>
-          <th>Gain</th>
-          <th>Overdrive THD(%)</th>
-          <th>Distortion THD(%)</th>
-        </tr>
-      </thead>
+      <thead><tr><th>Gain</th><th>Overdrive THD(%)</th><th>Distortion THD(%)</th></tr></thead>
       <tbody id="tbodyGainThd"></tbody>
     </table>
-
+    <p class="note" id="cleanThdResult">Clean THD: 미측정</p>
     <div class="canvas-box">
       <label>실험 그래프 (Gain vs THD)</label>
-      <canvas id="canvasExperiment"
-              width="1060" height="240"></canvas>
+      <canvas id="canvasExperiment" width="1060" height="240"></canvas>
     </div>
+    <div class="canvas-box">
+      <label>Delay 정확도 그래프</label>
+      <canvas id="canvasDelayExperiment" width="1060" height="240"></canvas>
+    </div>
+    <h3>④ 기타 WAV 비교 (선택)</h3>
+    <p class="note">비교 조건: Overdrive/Distortion Gain 4, Delay 300ms / Mix 30% (시현 설정과 별개)</p>
+    <p class="note" id="guitarExperimentNote">WAV 업로드 후 실험 실행</p>
+    <table>
+      <thead><tr><th>Effect</th><th>Peak</th><th>RMS</th><th>Duration (s)</th></tr></thead>
+      <tbody id="tbodyGuitarExperiment"></tbody>
+    </table>
+    <h3>Evaluation Criteria</h3>
+    <ul class="note guide">
+      <li>WAV: 최대 입출력 오차 1 LSB 이하, 샘플 수 및 샘플링 주파수 유지</li>
+      <li>THD: Clean 및 Distortion Gain 1에서 0.1% 미만, Distortion Gain 4에서 5% 이상, 두 이펙터의 Gain별 THD 비감소</li>
+      <li>Delay: 설정 시간 대비 측정 오차 1 sample 이하, 출력 길이 일치</li>
+    </ul>
   </section>
 
-  <footer>
-    Guitar FX Lab - 경희대학교 전자공학과 소프트웨어랩
-    Term Project - Step 4: Delay &amp; Impulse Response
-  </footer>
-
+  <footer>Guitar FX Lab | 경희대학교 전자공학과 소프트웨어랩 Term Project | Version 1.0</footer>
 </div>
+
 
 <script>
 "use strict";
 
 /* =========================================================
-   Guitar FX Lab - STEP 4
-
-   연계 강의
-   1-1강: 사인파 생성 및 샘플링
-   1-2강: WAV 입출력 및 신호 합성
-   8강: 1차원 이산 컨볼루션
-   13강: GitHub 및 바이브 코딩
-
-   구현 완료:
-   WAV 입출력, 신호 생성, 재생, Clean,
-   Overdrive, Distortion, Delay, 지연 시간 측정
-
-   이후 구현:
-   파형, FFT, THD, 자동 실험, CSV/PNG 저장
+   Guitar FX Lab v1.0 | 소프트웨어랩 Term Project
+   1-1강: 사인파와 샘플링, 1-2강: WAV 파일
+   8강: 1차원 이산 컨볼루션, 13강: Git 및 바이브 코딩
+   외부 라이브러리 없이 오디오 처리와 정량 실험을 수행한다.
 ========================================================= */
 
-/* ===== 1. 상수 및 기능 활성화 ===== */
-
-const FEATURE_READY = {
-  loadWav: true,
-  generateSine: true,
-  generateImpulse: true,
-  applyEffect: true,
-  playAudio: true,
-  downloadWav: true,
-  runExperiments: false,
-  exportCSV: false,
-  exportGraph: false
-};
-
-const IMPLEMENTED_EFFECTS = {
-  clean: true,
-  overdrive: true,
-  distortion: true,
-  delay: true
-};
-
+/* 1. 실험 조건과 프로그램 상태 */
 const DEFAULT_SAMPLE_RATE = 44100;
 const DEFAULT_SINE_FREQUENCY = 220;
-const DEFAULT_SIGNAL_DURATION = 2.0;
+const DEFAULT_SIGNAL_DURATION = 2;
 const DEFAULT_SINE_AMPLITUDE = 0.5;
-const DEFAULT_IMPULSE_INDEX = 0;
-const PLAYBACK_VOLUME = 0.5;
-
-const MIN_DRIVE_GAIN = 1;
-const MAX_DRIVE_GAIN = 8;
-
 const FFT_SIZE = 4096;
-
+const HARMONIC_COUNT = 9;
+const PCM_SCALE = 32768; // 16-bit PCM에서 1 LSB = 1/32768
+const PLAYBACK_VOLUME = 0.5;
+const ZOOM_SECONDS = 0.02;
 const EXPERIMENT_GAIN_LIST = [1, 2, 3, 4, 5, 6, 7, 8];
 const EXPERIMENT_DELAY_LIST_MS = [100, 200, 300, 400, 500];
+const GUITAR_TEST_GAIN = 4; // 자동 비교 조건은 시현용 슬라이더와 독립적이다.
+const TEST_DELAY_MS = 300;
+const TEST_MIX = 30;
+const DEFAULT_PARAMS = { overdriveGain: 3, distortionGain: 5, delayTime: 300, delayMix: 30 };
+const theme = getComputedStyle(document.documentElement);
+const INPUT_COLOR = theme.getPropertyValue('--signal-in').trim();
+const OUTPUT_COLOR = theme.getPropertyValue('--signal-out').trim();
+const GRAPH_BG = theme.getPropertyValue('--bg-inset').trim();
 
-/* ===== 2. 상태 변수 ===== */
-
+// 입력과 출력을 분리하여 이펙터 적용 시 원본 배열을 보존한다.
 let inputSignal = null;
 let outputSignal = null;
-
 let sampleRate = DEFAULT_SAMPLE_RATE;
-let inputSourceType = "none";
+let inputSourceType = 'none';
 let inputBitDepth = null;
-let inputName = "";
-
+let inputName = '';
 let lastAppliedEffect = null;
 let experimentResults = null;
-
+let zoom20ms = false;
 let audioContext = null;
 let currentSourceNode = null;
 let currentGainNode = null;
+let inputRequestId = 0; // 비동기 파일 읽기 중 새 입력이 선택되면 이전 요청을 무시한다.
 
-/* ===== 3. UI 보조 함수 ===== */
-
-function getElement(elementId) {
-  return document.getElementById(elementId);
-}
+/* 2. 공통 보조 함수 */
+const getElement = id => document.getElementById(id);
+const setText = (id, value) => { getElement(id).textContent = value; };
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const num = (value, digits = 6) => Number.isFinite(value) ? value.toFixed(digits) : 'N/A';
+const validRate = rate => Number.isInteger(rate) && rate > 0 && rate <= 0x7FFFFFFF;
+const passText = pass => pass ? 'PASS' : 'FAIL';
 
 function setStatusMessage(message, isError = false) {
-  const element = getElement("statusMessage");
-
-  element.textContent = message;
-  element.classList.toggle("error", isError === true);
+  setText('statusMessage', message);
+  getElement('statusMessage').classList.toggle('error', isError);
 }
 
-function notImplemented(functionName) {
-  const message =
-    "[미구현] " + functionName + "() - 다음 단계에서 구현 예정";
-
-  console.warn(message);
-  setStatusMessage(message);
+function reportError(message, error) {
+  console.error(error);
+  setStatusMessage(`${message}: ${error.message}`, true);
 }
 
-function updateFeatureButtons() {
-  const hasInput = inputSignal !== null;
-  const hasOutput = outputSignal !== null;
-  const isPlaying = currentSourceNode !== null;
-
-  const isSelectedEffectImplemented =
-    IMPLEMENTED_EFFECTS[getSelectedEffectType()] === true;
-
-  const buttonEnabledMap = {
-    btnLoadWav:
-      FEATURE_READY.loadWav,
-
-    btnGenerateSine:
-      FEATURE_READY.generateSine,
-
-    btnGenerateImpulse:
-      FEATURE_READY.generateImpulse,
-
-    btnApplyEffect:
-      FEATURE_READY.applyEffect &&
-      hasInput &&
-      isSelectedEffectImplemented,
-
-    btnPlayOriginal:
-      FEATURE_READY.playAudio &&
-      hasInput &&
-      !isPlaying,
-
-    btnPlayProcessed:
-      FEATURE_READY.playAudio &&
-      hasOutput &&
-      !isPlaying,
-
-    btnStopAudio:
-      FEATURE_READY.playAudio &&
-      isPlaying,
-
-    btnDownloadWav:
-      FEATURE_READY.downloadWav &&
-      hasOutput,
-
-    btnRunExperiment:
-      FEATURE_READY.runExperiments,
-
-    btnExportCSV:
-      FEATURE_READY.exportCSV &&
-      experimentResults !== null,
-
-    btnExportGraph:
-      FEATURE_READY.exportGraph &&
-      experimentResults !== null
-  };
-
-  Object.keys(buttonEnabledMap).forEach(function (buttonId) {
-    getElement(buttonId).disabled = !buttonEnabledMap[buttonId];
-  });
+function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // 다운로드에 사용한 임시 URL을 해제한다.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function getSelectedEffectType() {
-  return document.querySelector(
-    'input[name="effectType"]:checked'
-  ).value;
+/* 3. WAV 파일 처리 (1-2강) */
+function readFourCC(view, offset) {
+  return String.fromCharCode(...new Uint8Array(view.buffer, offset, 4));
 }
 
-function getEffectParams() {
-  return {
-    overdriveGain: Number(getElement("overdriveGain").value),
-    distortionGain: Number(getElement("distortionGain").value),
-    delayTimeMs: Number(getElement("delayTime").value),
-    delayMixPercent: Number(getElement("delayMix").value)
-  };
+function writeFourCC(view, offset, text) {
+  for (let i = 0; i < 4; i++) view.setUint8(offset + i, text.charCodeAt(i));
 }
 
-function updateParamDisplays() {
-  const params = getEffectParams();
+// RIFF/WAVE의 fmt와 data 청크를 찾아 16-bit PCM을 실수 배열로 변환한다.
+function decodeWav(buffer) {
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 12) {
+    throw new Error('올바른 WAV 헤더가 아닙니다.');
+  }
+  const view = new DataView(buffer);
+  if (readFourCC(view, 0) !== 'RIFF' || readFourCC(view, 8) !== 'WAVE') {
+    throw new Error('RIFF/WAVE 파일만 지원합니다.');
+  }
+  const limit = view.getUint32(4, true) + 8;
+  if (limit > buffer.byteLength || limit < 12) throw new Error('잘못된 RIFF 크기입니다.');
+  let format = null;
+  let dataOffset = -1;
+  let dataSize = 0;
 
-  getElement("overdriveGainValue").textContent =
-    params.overdriveGain;
-
-  getElement("distortionGainValue").textContent =
-    params.distortionGain;
-
-  getElement("delayTimeValue").textContent =
-    params.delayTimeMs + " ms";
-
-  getElement("delayMixValue").textContent =
-    params.delayMixPercent + " %";
-}
-
-function updateEffectControlsUI() {
-  const selectedType = getSelectedEffectType();
-
-  document.querySelectorAll(".effect-option").forEach(function (card) {
-    card.classList.toggle(
-      "selected",
-      card.dataset.effect === selectedType
-    );
-  });
-
-  document.querySelectorAll(".param-row").forEach(function (row) {
-    const isActive = row.dataset.paramFor === selectedType;
-
-    row.classList.toggle("inactive", !isActive);
-    row.querySelector("input").disabled = !isActive;
-  });
-}
-
-function updateSignalInfoDisplay() {
-  if (inputSignal === null) {
-    getElement("infoFileName").textContent = "-";
-    getElement("infoSampleRate").textContent = "-";
-    getElement("infoBitDepth").textContent = "-";
-    getElement("infoDuration").textContent = "-";
-    return;
+  // 청크 순서가 고정되어 있지 않으며 홀수 길이는 패딩 1바이트를 가진다.
+  for (let pos = 12; pos + 8 <= limit;) {
+    const id = readFourCC(view, pos);
+    const size = view.getUint32(pos + 4, true);
+    const start = pos + 8;
+    if (start + size + size % 2 > limit) throw new Error('잘못된 WAV 청크 길이입니다.');
+    if (id === 'fmt ' && !format) {
+      if (size < 16) throw new Error('fmt 청크가 너무 짧습니다.');
+      format = {
+        code: view.getUint16(start, true),
+        channels: view.getUint16(start + 2, true),
+        rate: view.getUint32(start + 4, true),
+        byteRate: view.getUint32(start + 8, true),
+        align: view.getUint16(start + 12, true),
+        bits: view.getUint16(start + 14, true)
+      };
+    } else if (id === 'data' && dataOffset < 0) {
+      dataOffset = start;
+      dataSize = size;
+    }
+    if (format && dataOffset >= 0) break;
+    pos = start + size + size % 2;
+  }
+  if (!format || dataOffset < 0) throw new Error('fmt 또는 data 청크가 없습니다.');
+  const { code, channels, rate, byteRate, align, bits } = format;
+  if (code !== 1 || bits !== 16) throw new Error('16-bit PCM WAV만 지원합니다.');
+  if (channels !== 1 && channels !== 2) throw new Error('Mono/Stereo만 지원합니다.');
+  if (!validRate(rate) || align !== channels * 2 || byteRate !== rate * align ||
+      dataSize === 0 || dataSize % align !== 0) {
+    throw new Error('WAV 샘플링 정보 또는 데이터 크기가 잘못되었습니다.');
   }
 
-  const durationSec = inputSignal.length / sampleRate;
-
-  getElement("infoFileName").textContent = inputName;
-
-  getElement("infoSampleRate").textContent =
-    sampleRate + " Hz";
-
-  getElement("infoBitDepth").textContent =
-    inputBitDepth === null
-      ? "생성 신호(Float)"
-      : inputBitDepth + " bit";
-
-  getElement("infoDuration").textContent =
-    durationSec.toFixed(3) + " s";
-}
-
-// 아직 구현하지 않은 그래프에는 안내 문구만 표시한다.
-function drawPlaceholder(canvas, message) {
-  const context = canvas.getContext("2d");
-
-  context.fillStyle = "#0d0d0d";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  context.fillStyle = "#666666";
-  context.font = "14px Segoe UI, Malgun Gothic, sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-
-  const lineList = String(message).split("\n");
-  const lineHeight = 22;
-
-  const firstLineY =
-    canvas.height / 2 -
-    ((lineList.length - 1) * lineHeight) / 2;
-
-  lineList.forEach(function (lineText, lineIndex) {
-    context.fillText(
-      lineText,
-      canvas.width / 2,
-      firstLineY + lineIndex * lineHeight
-    );
-  });
-}
-
-function renderExperimentPlaceholders() {
-  getElement("tbodyWavIoError").innerHTML =
-    "<tr><td>최대 절대 오차 (Max Abs Error)</td><td>-</td></tr>" +
-    "<tr><td>RMS 오차 (RMSE)</td><td>-</td></tr>" +
-    "<tr><td>샘플 수 일치 여부</td><td>-</td></tr>";
-
-  let gainRows = "";
-
-  EXPERIMENT_GAIN_LIST.forEach(function (gain) {
-    gainRows +=
-      "<tr><td>" + gain + "</td><td>-</td><td>-</td></tr>";
-  });
-
-  getElement("tbodyGainThd").innerHTML = gainRows;
-
-  let delayRows = "";
-
-  EXPERIMENT_DELAY_LIST_MS.forEach(function (delayMs) {
-    delayRows +=
-      "<tr><td>" + delayMs +
-      "</td><td>-</td><td>-</td><td>-</td></tr>";
-  });
-
-  getElement("tbodyDelayAccuracy").innerHTML = delayRows;
-}
-
-function resetSignalAnalysisDisplay() {
-  drawPlaceholder(
-    getElement("canvasInputWaveform"),
-    "입력 신호 없음"
-  );
-
-  drawPlaceholder(
-    getElement("canvasOutputWaveform"),
-    "출력 신호 없음"
-  );
-
-  drawPlaceholder(
-    getElement("canvasSpectrum"),
-    "스펙트럼 미계산"
-  );
-
-  getElement("readoutThd").textContent = "-";
-  getElement("readoutDelaySet").textContent = "-";
-  getElement("readoutDelayMeasured").textContent = "-";
-  getElement("readoutDelayError").textContent = "-";
-}
-
-function resetAnalysisDisplay() {
-  resetSignalAnalysisDisplay();
-
-  drawPlaceholder(
-    getElement("canvasExperiment"),
-    "실험 미실행"
-  );
-}
-
-// 새로운 입력을 등록하고 이전 출력 및 분석값을 초기화한다.
-function setInputSignal(
-  newSamples,
-  newSampleRate,
-  newSourceType,
-  newBitDepth,
-  newName
-) {
-  stopAudio();
-
-  inputSignal = newSamples;
-  sampleRate = newSampleRate;
-  inputSourceType = newSourceType;
-  inputBitDepth = newBitDepth;
-  inputName = newName;
-
-  outputSignal = null;
-  lastAppliedEffect = null;
-
-  updateSignalInfoDisplay();
-  resetSignalAnalysisDisplay();
-
-  drawPlaceholder(
-    getElement("canvasInputWaveform"),
-    "입력 신호 준비됨 (" +
-    newSamples.length +
-    " samples)\n파형 표시는 이후 단계에서 구현"
-  );
-
-  refreshEffectStatusDisplay();
-  updateFeatureButtons();
-}
-
-/* ===== 4. WAV 바이너리 보조 함수 ===== */
-
-function readFourCC(dataView, byteOffset) {
-  return String.fromCharCode(
-    dataView.getUint8(byteOffset),
-    dataView.getUint8(byteOffset + 1),
-    dataView.getUint8(byteOffset + 2),
-    dataView.getUint8(byteOffset + 3)
-  );
-}
-
-function writeFourCC(dataView, byteOffset, text) {
-  for (let i = 0; i < 4; i++) {
-    dataView.setUint8(byteOffset + i, text.charCodeAt(i));
+  const samples = new Float32Array(dataSize / align);
+  for (let i = 0; i < samples.length; i++) {
+    const pos = dataOffset + i * align;
+    const left = view.getInt16(pos, true);
+    // 스테레오 입력은 좌우 채널을 평균하여 모노로 변환한다.
+    samples[i] = channels === 1 ? left / PCM_SCALE
+      : (left + view.getInt16(pos + 2, true)) / (2 * PCM_SCALE);
   }
+  return { samples, sampleRate: rate, bitDepth: bits, numChannels: channels };
 }
 
-function makeSafeFileBaseName(rawName) {
-  const withoutExtension = String(rawName).replace(/\.wav$/i, "");
-
-  const safeName = withoutExtension
-    .replace(/[^A-Za-z0-9가-힣_-]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-
-  return safeName.length > 0
-    ? safeName.slice(0, 60)
-    : "signal";
+// 표준 44바이트 헤더를 직접 작성하고 실수 샘플을 PCM 정수로 양자화한다.
+function encodeWav(samples, rate, bitDepth = 16) {
+  if (!(samples instanceof Float32Array) || !samples.length || !validRate(rate) || bitDepth !== 16) {
+    throw new Error('WAV 저장 조건이 올바르지 않습니다.');
+  }
+  const dataBytes = samples.length * 2;
+  if (36 + dataBytes > 0xFFFFFFFF) throw new Error('WAV 파일 크기 한계를 초과했습니다.');
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+  writeFourCC(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true); // RIFF 청크 크기
+  writeFourCC(view, 8, 'WAVE');
+  writeFourCC(view, 12, 'fmt ');
+  view.setUint32(16, 16, true); // fmt 청크 길이
+  view.setUint16(20, 1, true);  // PCM 형식 코드
+  view.setUint16(22, 1, true);  // Mono
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true); // 초당 바이트 수
+  view.setUint16(32, 2, true);  // 한 프레임의 바이트 수
+  view.setUint16(34, bitDepth, true);
+  writeFourCC(view, 36, 'data');
+  view.setUint32(40, dataBytes, true);
+  for (let i = 0; i < samples.length; i++) {
+    if (!Number.isFinite(samples[i])) throw new Error('유효하지 않은 오디오 샘플입니다.');
+    // 양자화 후 16-bit signed PCM 범위를 벗어나지 않게 제한한다.
+    const pcm = clamp(Math.round(samples[i] * PCM_SCALE), -32768, 32767);
+    view.setInt16(44 + i * 2, pcm, true);
+  }
+  return buffer;
 }
-
-/* ===== 5. WAV 입력 및 테스트 신호 ===== */
 
 async function loadWav(file) {
   if (!file) return;
-
+  const requestId = ++inputRequestId;
   try {
-    setStatusMessage("WAV 파일을 읽는 중: " + file.name);
-
-    const arrayBuffer = await file.arrayBuffer();
-    const decodedWav = decodeWav(arrayBuffer);
-
-    setInputSignal(
-      decodedWav.samples,
-      decodedWav.sampleRate,
-      "wav",
-      decodedWav.bitDepth,
-      file.name
-    );
-
-    const durationSec =
-      decodedWav.samples.length / decodedWav.sampleRate;
-
-    const channelNote =
-      decodedWav.numChannels === 2
-        ? " (스테레오 -> 모노 평균 변환)"
-        : " (모노)";
-
-    setStatusMessage(
-      "WAV 로드 완료: " + file.name +
-      " / " + decodedWav.sampleRate + " Hz" +
-      " / " + decodedWav.bitDepth + " bit" +
-      " / " + durationSec.toFixed(3) + " s" +
-      " / " + decodedWav.samples.length + " samples" +
-      channelNote
-    );
-
+    setStatusMessage(`WAV 파일을 읽는 중: ${file.name}`);
+    const buffer = await file.arrayBuffer();
+    if (requestId !== inputRequestId) return;
+    const wav = decodeWav(buffer);
+    setInputSignal(wav.samples, wav.sampleRate, 'wav', wav.bitDepth, file.name);
+    setStatusMessage(`WAV 로드 완료: ${file.name} / ${sampleRate} Hz / 16 bit / ${num(inputSignal.length / sampleRate, 3)} s` +
+      (wav.numChannels === 2 ? ' (Stereo → Mono)' : ' (Mono)'));
   } catch (error) {
-    console.error(error);
-
-    setStatusMessage(
-      "[오류] WAV 로드 실패: " + error.message,
-      true
-    );
+    if (requestId === inputRequestId) reportError('WAV 로드 실패', error);
   }
 }
 
-// 1-2강: WAV 헤더 및 PCM 데이터 직접 디코딩
-function decodeWav(arrayBuffer) {
-  if (!(arrayBuffer instanceof ArrayBuffer)) {
-    throw new TypeError("ArrayBuffer가 필요합니다.");
+/* 4. 테스트 신호 생성 (1-1강) */
+function signalLength(seconds, rate) {
+  const length = Math.round(seconds * rate);
+  if (!validRate(rate) || !Number.isFinite(seconds) || length < 1 || !Number.isSafeInteger(length)) {
+    throw new Error('신호 길이 또는 샘플링 주파수가 올바르지 않습니다.');
   }
-
-  const totalBytes = arrayBuffer.byteLength;
-
-  if (totalBytes < 12) {
-    throw new Error("WAV 헤더가 너무 짧습니다.");
-  }
-
-  const dataView = new DataView(arrayBuffer);
-
-  if (readFourCC(dataView, 0) !== "RIFF") {
-    throw new Error("RIFF 헤더가 없습니다.");
-  }
-
-  if (readFourCC(dataView, 8) !== "WAVE") {
-    throw new Error("WAVE 식별자가 없습니다.");
-  }
-
-  let formatInfo = null;
-  let dataStartByte = -1;
-  let dataSizeBytes = 0;
-  let chunkOffset = 12;
-
-  // fmt 및 data 청크를 탐색한다.
-  // 추가 청크와 홀수 길이 패딩을 고려한다.
-  while (chunkOffset + 8 <= totalBytes) {
-    const chunkId = readFourCC(dataView, chunkOffset);
-
-    const chunkSize =
-      dataView.getUint32(chunkOffset + 4, true);
-
-    const bodyStart = chunkOffset + 8;
-
-    if (bodyStart + chunkSize > totalBytes) {
-      throw new Error("청크 크기가 실제 파일 길이를 초과합니다.");
-    }
-
-    if (chunkId === "fmt " && formatInfo === null) {
-      if (chunkSize < 16) {
-        throw new Error("fmt 청크가 너무 짧습니다.");
-      }
-
-      formatInfo = {
-        audioFormat:
-          dataView.getUint16(bodyStart, true),
-
-        numChannels:
-          dataView.getUint16(bodyStart + 2, true),
-
-        sampleRate:
-          dataView.getUint32(bodyStart + 4, true),
-
-        byteRate:
-          dataView.getUint32(bodyStart + 8, true),
-
-        blockAlign:
-          dataView.getUint16(bodyStart + 12, true),
-
-        bitsPerSample:
-          dataView.getUint16(bodyStart + 14, true)
-      };
-
-    } else if (chunkId === "data" && dataStartByte < 0) {
-      dataStartByte = bodyStart;
-      dataSizeBytes = chunkSize;
-    }
-
-    if (formatInfo !== null && dataStartByte >= 0) {
-      break;
-    }
-
-    chunkOffset =
-      bodyStart + chunkSize + (chunkSize % 2);
-  }
-
-  if (formatInfo === null) {
-    throw new Error("fmt 청크가 없습니다.");
-  }
-
-  if (dataStartByte < 0) {
-    throw new Error("data 청크가 없습니다.");
-  }
-
-  if (formatInfo.audioFormat !== 1) {
-    throw new Error("PCM WAV 형식만 지원합니다.");
-  }
-
-  if (
-    formatInfo.numChannels !== 1 &&
-    formatInfo.numChannels !== 2
-  ) {
-    throw new Error("Mono 또는 Stereo만 지원합니다.");
-  }
-
-  if (formatInfo.bitsPerSample !== 16) {
-    throw new Error("16-bit PCM만 지원합니다.");
-  }
-
-  if (formatInfo.sampleRate <= 0) {
-    throw new Error("잘못된 샘플링 주파수입니다.");
-  }
-
-  const bytesPerFrame = formatInfo.numChannels * 2;
-
-  if (formatInfo.blockAlign !== bytesPerFrame) {
-    throw new Error("Block Align 값이 올바르지 않습니다.");
-  }
-
-  const frameCount =
-    Math.floor(dataSizeBytes / bytesPerFrame);
-
-  if (frameCount === 0) {
-    throw new Error("오디오 샘플이 없습니다.");
-  }
-
-  // PCM 정수 값을 32768로 나누어 실수 배열로 변환한다.
-  const samples = new Float32Array(frameCount);
-
-  if (formatInfo.numChannels === 1) {
-    for (let i = 0; i < frameCount; i++) {
-      const sampleInt =
-        dataView.getInt16(dataStartByte + i * 2, true);
-
-      samples[i] = sampleInt / 32768;
-    }
-
-  } else {
-    // Stereo 입력은 좌우 채널 평균으로 Mono 변환
-    for (let i = 0; i < frameCount; i++) {
-      const frameByte = dataStartByte + i * 4;
-
-      const leftInt =
-        dataView.getInt16(frameByte, true);
-
-      const rightInt =
-        dataView.getInt16(frameByte + 2, true);
-
-      samples[i] =
-        (leftInt + rightInt) / (2 * 32768);
-    }
-  }
-
-  return {
-    samples: samples,
-    sampleRate: formatInfo.sampleRate,
-    bitDepth: formatInfo.bitsPerSample,
-    numChannels: formatInfo.numChannels
-  };
+  return length;
 }
 
-// 1-2강: Float32Array를 16-bit PCM WAV로 변환
-function encodeWav(samples, sampleRateHz, bitDepth = 16) {
-  if (bitDepth !== 16) {
-    throw new Error("16-bit PCM만 지원합니다.");
+// x[n] = A sin(2πfn/fs): 연속 사인파를 일정한 간격으로 샘플링한다.
+function generateSine(frequencyHz, durationSec, sampleRateHz, amplitude) {
+  const length = signalLength(durationSec, sampleRateHz);
+  if (!(frequencyHz > 0 && frequencyHz < sampleRateHz / 2) || !(amplitude >= 0 && amplitude <= 1)) {
+    throw new Error('사인파 주파수 또는 진폭 범위가 올바르지 않습니다.');
   }
-
-  if (!samples || typeof samples.length !== "number") {
-    throw new TypeError("샘플 배열이 필요합니다.");
-  }
-
-  if (!Number.isFinite(sampleRateHz) || sampleRateHz <= 0) {
-    throw new RangeError("잘못된 샘플링 주파수입니다.");
-  }
-
-  const numChannels = 1;
-  const bytesPerSample = 2;
-  const blockAlign = numChannels * bytesPerSample;
-  const sampleRateInt = Math.round(sampleRateHz);
-  const byteRate = sampleRateInt * blockAlign;
-  const dataSizeBytes = samples.length * bytesPerSample;
-  const headerSizeBytes = 44;
-
-  if (headerSizeBytes + dataSizeBytes > 0xFFFFFFFF) {
-    throw new RangeError("WAV 파일 크기 한계를 초과합니다.");
-  }
-
-  const arrayBuffer =
-    new ArrayBuffer(headerSizeBytes + dataSizeBytes);
-
-  const dataView = new DataView(arrayBuffer);
-
-  // 표준 44바이트 WAV 헤더
-  writeFourCC(dataView, 0, "RIFF");
-  dataView.setUint32(4, 36 + dataSizeBytes, true);
-
-  writeFourCC(dataView, 8, "WAVE");
-  writeFourCC(dataView, 12, "fmt ");
-
-  dataView.setUint32(16, 16, true);
-  dataView.setUint16(20, 1, true);
-  dataView.setUint16(22, numChannels, true);
-  dataView.setUint32(24, sampleRateInt, true);
-  dataView.setUint32(28, byteRate, true);
-  dataView.setUint16(32, blockAlign, true);
-  dataView.setUint16(34, bitDepth, true);
-
-  writeFourCC(dataView, 36, "data");
-  dataView.setUint32(40, dataSizeBytes, true);
-
-  // 실수 데이터를 16-bit 정수로 양자화한다.
-  for (let i = 0; i < samples.length; i++) {
-    let sampleValue = samples[i];
-
-    if (!Number.isFinite(sampleValue)) {
-      sampleValue = 0;
-    }
-
-    let pcmInt = Math.round(sampleValue * 32768);
-
-    pcmInt = Math.max(-32768, Math.min(32767, pcmInt));
-
-    dataView.setInt16(
-      headerSizeBytes + i * 2,
-      pcmInt,
-      true
-    );
-  }
-
-  return arrayBuffer;
+  const samples = new Float32Array(length);
+  const angularStep = 2 * Math.PI * frequencyHz / sampleRateHz;
+  for (let n = 0; n < length; n++) samples[n] = amplitude * Math.sin(angularStep * n);
+  return samples;
 }
 
-// 1-1강: 사인파 생성
-// x[n] = A * sin(2*pi*f*n/fs)
-function generateSine(
-  frequencyHz,
-  durationSec,
-  sampleRateHz,
-  amplitude
-) {
-  if (
-    !Number.isFinite(frequencyHz) ||
-    !Number.isFinite(durationSec) ||
-    !Number.isFinite(sampleRateHz) ||
-    frequencyHz <= 0 ||
-    durationSec <= 0 ||
-    sampleRateHz <= 0
-  ) {
-    throw new RangeError("신호 생성 설정이 올바르지 않습니다.");
+// 단일 샘플만 1인 임펄스는 Delay의 실제 지연 위치를 측정할 때 사용한다.
+function generateImpulse(durationSec, sampleRateHz, impulseIndex = 0) {
+  const samples = new Float32Array(signalLength(durationSec, sampleRateHz));
+  if (!Number.isInteger(impulseIndex) || impulseIndex < 0 || impulseIndex >= samples.length) {
+    throw new Error('임펄스 위치가 올바르지 않습니다.');
   }
-
-  if (frequencyHz >= sampleRateHz / 2) {
-    throw new RangeError("나이퀴스트 주파수를 초과합니다.");
-  }
-
-  if (!(amplitude >= 0 && amplitude <= 1)) {
-    throw new RangeError("진폭은 0~1 범위여야 합니다.");
-  }
-
-  const sampleCount =
-    Math.round(durationSec * sampleRateHz);
-
-  const sineSamples =
-    new Float32Array(sampleCount);
-
-  const angularStep =
-    2 * Math.PI * frequencyHz / sampleRateHz;
-
-  for (let i = 0; i < sampleCount; i++) {
-    sineSamples[i] =
-      amplitude * Math.sin(angularStep * i);
-  }
-
-  return sineSamples;
+  samples[impulseIndex] = 1;
+  return samples;
 }
 
-// Delay 검증용 단일 임펄스 신호
-function generateImpulse(
-  durationSec,
-  sampleRateHz,
-  impulseIndex
-) {
-  if (
-    !Number.isFinite(durationSec) ||
-    !Number.isFinite(sampleRateHz) ||
-    durationSec <= 0 ||
-    sampleRateHz <= 0
-  ) {
-    throw new RangeError("신호 생성 설정이 올바르지 않습니다.");
-  }
-
-  const sampleCount =
-    Math.round(durationSec * sampleRateHz);
-
-  if (
-    !Number.isInteger(impulseIndex) ||
-    impulseIndex < 0 ||
-    impulseIndex >= sampleCount
-  ) {
-    throw new RangeError("임펄스 위치가 올바르지 않습니다.");
-  }
-
-  const impulseSamples =
-    new Float32Array(sampleCount);
-
-  impulseSamples[impulseIndex] = 1.0;
-
-  return impulseSamples;
+function testSine() {
+  return generateSine(DEFAULT_SINE_FREQUENCY, DEFAULT_SIGNAL_DURATION, DEFAULT_SAMPLE_RATE, DEFAULT_SINE_AMPLITUDE);
 }
 
-/* ===== 6. 이펙터 알고리즘 ===== */
+function testImpulse() {
+  return generateImpulse(DEFAULT_SIGNAL_DURATION, DEFAULT_SAMPLE_RATE, 0);
+}
 
-function assertValidDriveGain(gain, functionName) {
-  if (
-    !Number.isFinite(gain) ||
-    gain < MIN_DRIVE_GAIN ||
-    gain > MAX_DRIVE_GAIN
-  ) {
-    throw new RangeError(
-      functionName + ": Gain은 1~8 범위여야 합니다."
-    );
+function selectTestSignal(type) {
+  ++inputRequestId;
+  try {
+    const samples = type === 'sine' ? testSine() : testImpulse();
+    const name = type === 'sine' ? 'Sine 220Hz (generated)' : 'Impulse (generated)';
+    setInputSignal(samples, DEFAULT_SAMPLE_RATE, type, null, name);
+    setStatusMessage(`${name} 생성 완료: ${samples.length} samples, ${sampleRate} Hz`);
+  } catch (error) { reportError('테스트 신호 생성 실패', error); }
+}
+
+/* 5. 디지털 기타 이펙터 */
+function validateDrive(samples, gain) {
+  if (!(samples instanceof Float32Array) || !samples.length || !(gain >= 1 && gain <= 8)) {
+    throw new Error('입력 신호 또는 Gain 범위(1~8)가 올바르지 않습니다.');
   }
 }
 
-// Overdrive: Soft Clipping
+// Soft Clipping: tanh 함수의 완만한 포화 특성을 이용한다.
 // y[n] = tanh(G * x[n])
-function applyOverdrive(inputSamples, gain) {
-  if (!(inputSamples instanceof Float32Array)) {
-    throw new TypeError("Float32Array 입력이 필요합니다.");
-  }
-
-  assertValidDriveGain(gain, "applyOverdrive");
-
-  const overdriveSamples =
-    new Float32Array(inputSamples.length);
-
-  for (let i = 0; i < inputSamples.length; i++) {
-    overdriveSamples[i] =
-      Math.tanh(gain * inputSamples[i]);
-  }
-
-  return overdriveSamples;
+function applyOverdrive(samples, gain) {
+  validateDrive(samples, gain);
+  const output = new Float32Array(samples.length);
+  for (let n = 0; n < samples.length; n++) output[n] = Math.tanh(gain * samples[n]);
+  return output;
 }
 
-// Distortion: Hard Clipping
-// y[n] = max(-1, min(1, G*x[n]))
-function applyDistortion(inputSamples, gain) {
-  if (!(inputSamples instanceof Float32Array)) {
-    throw new TypeError("Float32Array 입력이 필요합니다.");
-  }
-
-  assertValidDriveGain(gain, "applyDistortion");
-
-  const distortionSamples =
-    new Float32Array(inputSamples.length);
-
-  for (let i = 0; i < inputSamples.length; i++) {
-    distortionSamples[i] =
-      Math.max(-1, Math.min(1, gain * inputSamples[i]));
-  }
-
-  return distortionSamples;
+// Hard Clipping: Gain을 곱한 신호를 ±1 범위로 제한한다.
+// y[n] = max(-1, min(1, G * x[n]))
+function applyDistortion(samples, gain) {
+  validateDrive(samples, gain);
+  const output = new Float32Array(samples.length);
+  for (let n = 0; n < samples.length; n++) output[n] = clamp(gain * samples[n], -1, 1);
+  return output;
 }
 
-/*
-   STEP 4: Delay 이펙터 구현
-
-   8강의 1차원 이산 컨볼루션을 음향 신호에 응용한다.
-
-   h[n] = (1-m)*delta[n] + m*delta[n-D]
-
-   y[n] = x[n] * h[n]
-        = (1-m)*x[n] + m*x[n-D]
-
-   m: Wet Mix 비율
-   D: 지연 샘플 수
-
-   두 개의 비영 계수만 가지므로 전체 컨볼루션 대신
-   배열 이동 및 신호 합성으로 직접 구현한다.
-*/
-
-function applyDelay(
-  inputSamples,
-  sampleRateHz,
-  delayTimeMs,
-  mixPercent
-) {
-  if (
-    !(inputSamples instanceof Float32Array) ||
-    inputSamples.length === 0
-  ) {
-    throw new TypeError(
-      "applyDelay: 비어 있지 않은 Float32Array가 필요합니다."
-    );
+/* Delay (8강 컨볼루션 응용)
+   D = round(fs * delayTimeMs / 1000), m = mixPercent / 100
+   h[n] = (1-m)δ[n] + mδ[n-D]
+   y[n] = x[n] * h[n] = (1-m)x[n] + mx[n-D]
+   0이 아닌 필터 계수가 두 개뿐이므로 배열 이동과 덧셈으로 계산한다. */
+function applyDelay(samples, rate, delayTimeMs, mixPercent) {
+  if (!(samples instanceof Float32Array) || !samples.length || !validRate(rate) ||
+      !(delayTimeMs >= 100 && delayTimeMs <= 500) || !(mixPercent >= 0 && mixPercent <= 50)) {
+    throw new Error('Delay 입력 또는 설정 범위가 올바르지 않습니다.');
   }
-
-  if (!Number.isInteger(sampleRateHz) || sampleRateHz <= 0) {
-    throw new RangeError(
-      "applyDelay: 올바른 샘플링 주파수가 필요합니다."
-    );
-  }
-
-  if (
-    !Number.isFinite(delayTimeMs) ||
-    delayTimeMs < 100 ||
-    delayTimeMs > 500
-  ) {
-    throw new RangeError(
-      "applyDelay: Delay Time은 100~500ms 범위여야 합니다."
-    );
-  }
-
-  if (
-    !Number.isFinite(mixPercent) ||
-    mixPercent < 0 ||
-    mixPercent > 50
-  ) {
-    throw new RangeError(
-      "applyDelay: Mix는 0~50% 범위여야 합니다."
-    );
-  }
-
-  // 시간(ms)을 지연 샘플 수로 변환
-  const delaySamples =
-    Math.round(sampleRateHz * delayTimeMs / 1000);
-
-  if (delaySamples < 1) {
-    throw new RangeError(
-      "지연 샘플 수는 1 이상이어야 합니다."
-    );
-  }
-
-  // Dry/Wet 비율 계산
+  const delaySamples = Math.round(rate * delayTimeMs / 1000);
+  if (delaySamples < 1) throw new Error('지연 샘플 수가 너무 작습니다.');
   const wet = mixPercent / 100;
   const dry = 1 - wet;
-
-  const length = inputSamples.length;
-
-  // 마지막 Echo까지 보존하기 위해 D 샘플만큼 연장
-  const delayedSamples =
-    new Float32Array(length + delaySamples);
-
-  for (let n = 0; n < delayedSamples.length; n++) {
-
-    // 원본 배열 범위 밖의 값은 0으로 처리
-    const original =
-      n < length ? inputSamples[n] : 0;
-
+  // 마지막 Echo까지 보존하기 위해 출력 길이를 D만큼 늘린다.
+  const output = new Float32Array(samples.length + delaySamples);
+  for (let n = 0; n < output.length; n++) {
+    const original = n < samples.length ? samples[n] : 0;
     const k = n - delaySamples;
-
-    const echo =
-      k >= 0 && k < length
-        ? inputSamples[k]
-        : 0;
-
-    // 원본 신호와 지연 신호 합성
-    delayedSamples[n] =
-      dry * original + wet * echo;
+    const echo = k >= 0 && k < samples.length ? samples[k] : 0;
+    output[n] = dry * original + wet * echo;
   }
-
-  return delayedSamples;
+  return output;
 }
 
-/* ===== 7. 이펙터 적용 및 상태 관리 ===== */
-
-function formatEffectLabel(effectInfo) {
-  if (effectInfo === null) {
-    return "없음";
+// 출력 배열의 형식, 길이, 유한한 진폭 범위를 검증한다.
+function validateOutputSignal(candidate, reference, expectedLength = reference.length) {
+  if (!(candidate instanceof Float32Array) || candidate.length !== expectedLength) {
+    return { ok: false, message: '출력 배열의 형식 또는 길이가 올바르지 않습니다.', peakAbs: 0 };
   }
+  let peakAbs = 0;
+  for (const value of candidate) {
+    if (!Number.isFinite(value) || Math.abs(value) > 1) {
+      return { ok: false, message: '출력 진폭이 유효 범위(-1~1)를 벗어났습니다.', peakAbs };
+    }
+    peakAbs = Math.max(peakAbs, Math.abs(value));
+  }
+  return { ok: true, message: '', peakAbs };
+}
 
-  switch (effectInfo.type) {
-    case "clean":
-      return "Clean";
+/* 6. 주파수 및 시간 지연 분석 */
+/* Radix-2 FFT: Hann window → 비트 역순 재배열 → 버터플라이 연산
+   → 단측 진폭 스펙트럼. 입력 중앙의 구간을 기본값으로 사용한다. */
+function calculateFFT(samples, fs, size = FFT_SIZE, start) {
+  if (!samples || !samples.length) return null;
+  if (!validRate(fs) || !Number.isInteger(size) || size < 2 || size > 2 ** 24 || (size & (size - 1))) {
+    throw new Error('FFT 길이는 2의 거듭제곱이어야 합니다.');
+  }
+  const offset = start ?? Math.max(0, Math.floor((samples.length - size) / 2));
+  if (!Number.isInteger(offset) || offset < 0) throw new Error('잘못된 FFT 시작 위치입니다.');
+  const count = Math.min(size, samples.length - offset);
+  if (count <= 0) return null;
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  let windowSum = 0;
 
-    case "overdrive":
-      return "Overdrive (Gain " +
-        effectInfo.params.gain + ")";
+  // Hann window는 구간 경계에서 발생하는 스펙트럼 누출을 줄인다.
+  // 짧은 입력은 남은 배열을 0으로 채워 FFT 길이를 유지한다.
+  for (let i = 0; i < count; i++) {
+    const w = count > 2 ? 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (count - 1)) : 1;
+    re[i] = samples[offset + i] * w;
+    windowSum += w;
+  }
+  // 비트 역순(Bit Reversal): FFT 연산 순서에 맞게 입력을 재배열한다.
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1;
+    while (j & bit) { j ^= bit; bit >>= 1; }
+    j ^= bit;
+    if (i < j) [re[i], re[j]] = [re[j], re[i]];
+  }
+  // 버터플라이: 짝수/홀수 성분의 복소수 합과 차를 단계별로 계산한다.
+  for (let len = 2; len <= size; len *= 2) {
+    const half = len / 2;
+    for (let j = 0; j < half; j++) {
+      const angle = -2 * Math.PI * j / len;
+      const wr = Math.cos(angle);
+      const wi = Math.sin(angle);
+      for (let i = j; i < size; i += len) {
+        const k = i + half;
+        const tr = wr * re[k] - wi * im[k];
+        const ti = wr * im[k] + wi * re[k];
+        re[k] = re[i] - tr;
+        im[k] = im[i] - ti;
+        re[i] += tr;
+        im[i] += ti;
+      }
+    }
+  }
+  const frequencies = new Float32Array(size / 2 + 1);
+  const magnitudes = new Float32Array(size / 2 + 1);
+  for (let k = 0; k <= size / 2; k++) {
+    frequencies[k] = k * fs / size;
+    // DC와 Nyquist를 제외한 양의 주파수의 진폭을 2배로 보정한다.
+    const scale = k === 0 || k === size / 2 ? 1 : 2;
+    magnitudes[k] = scale * Math.hypot(re[k], im[k]) / windowSum;
+  }
+  return { frequencies, magnitudes };
+}
 
-    case "distortion":
-      return "Distortion (Gain " +
-        effectInfo.params.gain + ")";
+/* THD = sqrt(A2² + ... + A9²) / A1 * 100 (%).
+   220Hz 정수 주기의 테스트 신호에서 사인/코사인 직접 투영으로
+   고조파 진폭을 구한다. FFT bin 간격에 의한 측정 오차를 피한다. */
+function calculateTHD(samples, fs, f0, harmonicCount = HARMONIC_COUNT) {
+  if (!samples?.length || !(fs > 0) || !(f0 > 0) || !Number.isInteger(harmonicCount) ||
+      harmonicCount < 2 || harmonicCount * f0 >= fs / 2) return null;
+  function amplitude(k) {
+    const w = 2 * Math.PI * k * f0 / fs;
+    let sinSum = 0;
+    let cosSum = 0;
+    for (let n = 0; n < samples.length; n++) {
+      sinSum += samples[n] * Math.sin(w * n);
+      cosSum += samples[n] * Math.cos(w * n);
+    }
+    return 2 * Math.hypot(sinSum, cosSum) / samples.length;
+  }
+  const fundamental = amplitude(1);
+  if (!Number.isFinite(fundamental) || fundamental < 1e-10) return null;
+  let sum = 0;
+  for (let k = 2; k <= harmonicCount; k++) sum += amplitude(k) ** 2;
+  const result = 100 * Math.sqrt(sum) / fundamental;
+  return Number.isFinite(result) ? result : null;
+}
 
-    case "delay":
-      return "Delay (" +
-        effectInfo.params.delayTimeMs + " ms, Mix " +
-        effectInfo.params.delayMixPercent + "%)";
+// 입력/출력에서 실제 비영 샘플 위치를 찾는다. 설정 시간은 오차 비교에만 사용한다.
+function measureDelay(inputSamples, outputSamples, fs, expectedDelayMs) {
+  if (!(inputSamples instanceof Float32Array) || !(outputSamples instanceof Float32Array) ||
+      !validRate(fs) || !Number.isFinite(expectedDelayMs) || expectedDelayMs <= 0) return null;
+  function impulsePositions(samples, limit) {
+    const positions = [];
+    for (let i = 0; i < samples.length; i++) {
+      if (!Number.isFinite(samples[i])) return null;
+      if (samples[i] !== 0) positions.push(i);
+      if (positions.length > limit) return null;
+    }
+    return positions.length === limit ? positions : null;
+  }
+  const input = impulsePositions(inputSamples, 1);
+  const output = impulsePositions(outputSamples, 2);
+  // Echo가 없거나 단일 임펄스가 아닌 입력은 측정 대상에서 제외한다.
+  if (!input || !output || output[0] !== input[0]) return null;
+  const measuredDelaySamples = output[1] - output[0];
+  const measuredDelayMs = measuredDelaySamples / fs * 1000;
+  const errorMs = Math.abs(measuredDelayMs - expectedDelayMs);
+  return { measuredDelaySamples, measuredDelayMs, errorMs, errorPercent: errorMs / expectedDelayMs * 100 };
+}
 
-    default:
-      return String(effectInfo.type);
+/* 7. Canvas 그래프: 좌표 변환과 축 그리기를 공통으로 사용한다. */
+function drawPlaceholder(canvas, message) {
+  const c = canvas.getContext('2d');
+  c.fillStyle = GRAPH_BG;
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.fillStyle = '#999';
+  c.font = '13px Segoe UI, Malgun Gothic, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const lines = message.split('\n');
+  lines.forEach((line, i) => c.fillText(line, canvas.width / 2,
+    canvas.height / 2 + (i - (lines.length - 1) / 2) * 20));
+}
+
+function drawAxes(canvas, xMin, xMax, yMin, yMax, xLabel, yLabel, xTicks, yTicks) {
+  const c = canvas.getContext('2d');
+  const l = 58, r = canvas.width - 25, t = 30, b = canvas.height - 35;
+  const X = x => l + (x - xMin) / (xMax - xMin) * (r - l);
+  const Y = y => b - (y - yMin) / (yMax - yMin) * (b - t);
+  c.fillStyle = GRAPH_BG;
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.font = '11px Arial';
+  c.textBaseline = 'middle';
+  c.strokeStyle = '#333';
+  c.fillStyle = '#aaa';
+  c.lineWidth = 1;
+  c.setLineDash([]);
+  function line(x1, y1, x2, y2) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  }
+  for (const x of xTicks) {
+    line(X(x), t, X(x), b);
+    c.textAlign = 'center';
+    c.fillText(String(Number(x.toPrecision(5))), X(x), b + 11);
+  }
+  for (const y of yTicks) {
+    line(l, Y(y), r, Y(y));
+    c.textAlign = 'right';
+    c.fillText(String(y), l - 6, Y(y));
+  }
+  c.textAlign = 'center';
+  c.fillText(xLabel, (l + r) / 2, canvas.height - 8);
+  c.save();
+  c.translate(12, (t + b) / 2);
+  c.rotate(-Math.PI / 2);
+  c.fillText(yLabel, 0, 0);
+  c.restore();
+  return { c, l, r, t, b, X, Y };
+}
+
+function axisTicks(min, max, divisions = 5) {
+  return Array.from({ length: divisions + 1 }, (_, i) => min + (max - min) * i / divisions);
+}
+
+// 최대 절대 진폭이 포함된 구간을 선택해 시작 무음 구간 문제를 해결한다.
+function findZoomStart(samples, rate, duration = ZOOM_SECONDS) {
+  let peakIndex = 0;
+  for (let i = 1; i < samples.length; i++) {
+    if (Math.abs(samples[i]) > Math.abs(samples[peakIndex])) peakIndex = i;
+  }
+  const count = Math.ceil(rate * duration);
+  return Math.max(0, Math.min(peakIndex - Math.floor(count / 2), samples.length - count));
+}
+
+// 전체 파형은 픽셀별 최솟값/최댓값으로 표현하고, 확대 파형은 샘플을 연결한다.
+function drawWaveform(canvas, samples, fs, color, duration, start = 0, zoom = false) {
+  if (!samples?.length) { drawPlaceholder(canvas, '신호 없음'); return; }
+  const sec = duration ?? samples.length / fs;
+  const { c, l, r, t, b, X, Y } = drawAxes(canvas, 0, sec * 1000, -1, 1,
+    'Time (ms)', 'Amplitude', axisTicks(0, sec * 1000), [-1, -0.5, 0, 0.5, 1]);
+  const count = Math.min(Math.max(0, samples.length - start), Math.ceil(sec * fs));
+  c.save();
+  c.beginPath();
+  c.rect(l, t - 1, r - l, b - t + 2); // ±1의 평평한 클리핑 구간이 잘리지 않게 한다.
+  c.clip();
+  c.strokeStyle = color;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  if (zoom || count <= r - l) {
+    for (let i = 0; i < count; i++) {
+      const x = X(i / fs * 1000), y = Y(samples[start + i]);
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    if (count === 1) c.lineTo(l + 1, Y(samples[start]));
+  } else {
+    // 긴 신호를 축소해도 순간적인 피크가 사라지지 않도록 범위를 그린다.
+    for (let p = 0; p < r - l; p++) {
+      const a = Math.floor(p * sec * fs / (r - l));
+      const z = Math.min(count, Math.floor((p + 1) * sec * fs / (r - l)));
+      if (a >= z) continue;
+      let lo = Infinity, hi = -Infinity;
+      for (let i = a; i < z; i++) {
+        lo = Math.min(lo, samples[start + i]);
+        hi = Math.max(hi, samples[start + i]);
+      }
+      c.moveTo(l + p, Y(lo));
+      c.lineTo(l + p, Y(hi) - (lo === hi ? 0.5 : 0));
+    }
+  }
+  c.stroke();
+  c.restore();
+  c.fillStyle = color;
+  c.textAlign = 'left';
+  c.fillText(color === INPUT_COLOR ? 'Input' : 'Output', l, 12);
+  if (zoom) {
+    c.fillStyle = '#bbb';
+    c.textAlign = 'right';
+    c.fillText(`${num(start / fs * 1000, 2)} ~ ${num((start / fs + sec) * 1000, 2)} ms`, r, 12);
   }
 }
 
-// 현재 UI 설정과 마지막으로 처리한 출력 설정 비교
-function isCurrentSettingAppliedToOutput() {
-  if (
-    outputSignal === null ||
-    lastAppliedEffect === null
-  ) {
-    return false;
+// 입력과 출력의 FFT 진폭을 공통 dBFS 기준으로 표시한다.
+function drawSpectrum(canvas, inputSpec, outputSpec) {
+  const spec = inputSpec || outputSpec;
+  if (!spec) { drawPlaceholder(canvas, '스펙트럼 미계산'); return; }
+  const maxHz = Math.min(5000, spec.frequencies.at(-1));
+  const { c, l, r, t, b, X, Y } = drawAxes(canvas, 0, maxHz, -100, 10,
+    'Frequency (Hz)', 'Magnitude (dBFS)', axisTicks(0, maxHz), [-100, -80, -60, -40, -20, 0, 10]);
+  function trace(s, color) {
+    if (!s) return;
+    c.save(); c.beginPath(); c.rect(l, t, r - l, b - t); c.clip();
+    c.strokeStyle = color; c.lineWidth = 1.5; c.beginPath();
+    for (let k = 0; k < s.frequencies.length; k++) {
+      const f = s.frequencies[k];
+      const db = Math.max(-100, 20 * Math.log10(Math.max(1e-12, s.magnitudes[k])));
+      if (k === 0) c.moveTo(X(f), Y(db)); else c.lineTo(X(f), Y(db));
+      if (f >= maxHz) break;
+    }
+    c.stroke(); c.restore();
   }
+  trace(inputSpec, INPUT_COLOR);
+  trace(outputSpec, OUTPUT_COLOR);
+  c.textAlign = 'left'; c.fillStyle = INPUT_COLOR; c.fillText('Input', l, 12);
+  if (outputSpec) { c.fillStyle = OUTPUT_COLOR; c.fillText('Output', l + 70, 12); }
+}
 
-  const selectedEffectType =
-    getSelectedEffectType();
+// THD/Delay 실험의 두 데이터 계열을 같은 좌표축에 그린다.
+function drawExperimentChart(canvas, title, xLabel, yLabel, xs, series, yMax) {
+  const { c, l, r, X, Y } = drawAxes(canvas, xs[0], xs.at(-1), 0, yMax,
+    xLabel, yLabel, xs, axisTicks(0, yMax));
+  c.textAlign = 'left'; c.fillStyle = '#eee'; c.fillText(title, l, 12);
+  series.forEach((s, j) => {
+    c.strokeStyle = s.color; c.fillStyle = s.color; c.lineWidth = 2;
+    c.setLineDash(j === 1 ? [5, 4] : []);
+    c.beginPath();
+    let started = false;
+    s.values.forEach((v, i) => {
+      if (!Number.isFinite(v)) { started = false; return; }
+      if (started) c.lineTo(X(xs[i]), Y(v)); else c.moveTo(X(xs[i]), Y(v));
+      started = true;
+    });
+    c.stroke(); c.setLineDash([]);
+    s.values.forEach((v, i) => {
+      if (!Number.isFinite(v)) return;
+      c.beginPath(); c.arc(X(xs[i]), Y(v), j === 1 ? 4 : 2.5, 0, 2 * Math.PI);
+      if (j === 1) c.stroke(); else c.fill();
+    });
+    c.textAlign = 'right'; c.fillText(s.name, r - j * 145, 12);
+  });
+}
 
-  const effectParams =
-    getEffectParams();
+/* 8. 화면 상태 및 이펙터 적용 */
+function updateFeatureButtons() {
+  const hasInput = !!inputSignal, hasOutput = !!outputSignal, playing = !!currentSourceNode;
+  const choice = getElement('graphChoice').value;
+  const graphReady = choice === 'waveform_comparison' ? hasOutput
+    : choice === 'spectrum_comparison' ? hasOutput && inputSourceType !== 'impulse'
+    : !!experimentResults;
+  const enabled = {
+    btnApplyEffect: hasInput, btnZoom: hasInput,
+    btnPlayOriginal: hasInput && !playing, btnPlayProcessed: hasOutput && !playing,
+    btnStopAudio: playing, btnDownloadWav: hasOutput,
+    btnExportCSV: !!experimentResults, btnExportGraph: graphReady
+  };
+  for (const [id, ready] of Object.entries(enabled)) getElement(id).disabled = !ready;
+}
 
-  if (lastAppliedEffect.type !== selectedEffectType) {
-    return false;
+function getSelectedEffectType() { return document.querySelector('input[name="effectType"]:checked').value; }
+
+function selectedEffect() {
+  const type = getSelectedEffectType();
+  let params = {};
+  if (type === 'overdrive' || type === 'distortion') {
+    params = { gain: Number(getElement(`${type}Gain`).value) };
+  } else if (type === 'delay') {
+    params = { delayTimeMs: Number(getElement('delayTime').value), delayMixPercent: Number(getElement('delayMix').value) };
   }
+  return { type, params };
+}
 
-  switch (selectedEffectType) {
-
-    case "clean":
-      return true;
-
-    case "overdrive":
-      return lastAppliedEffect.params.gain ===
-        effectParams.overdriveGain;
-
-    case "distortion":
-      return lastAppliedEffect.params.gain ===
-        effectParams.distortionGain;
-
-    case "delay":
-      return (
-        lastAppliedEffect.params.delayTimeMs ===
-          effectParams.delayTimeMs &&
-        lastAppliedEffect.params.delayMixPercent ===
-          effectParams.delayMixPercent
-      );
-
-    default:
-      return false;
-  }
+function formatEffectLabel(effect) {
+  const { type, params } = effect;
+  if (type === 'delay') return `Delay (${params.delayTimeMs} ms, Mix ${params.delayMixPercent}%)`;
+  const name = type[0].toUpperCase() + type.slice(1);
+  return type === 'clean' ? name : `${name} (Gain ${params.gain})`;
 }
 
 function refreshEffectStatusDisplay() {
-  const noteElement =
-    getElement("effectSyncNote");
-
-  if (
-    outputSignal === null ||
-    lastAppliedEffect === null
-  ) {
-    noteElement.textContent =
-      "아직 처리된 출력 신호가 없습니다. " +
-      "이펙터와 파라미터를 선택한 뒤 Apply Effect를 누르세요.";
-
-    noteElement.classList.remove("warn");
+  const note = getElement('effectSyncNote');
+  if (!lastAppliedEffect) {
+    note.textContent = '아직 처리된 출력 신호가 없습니다. Apply Effect를 누르세요.';
+    note.classList.remove('warn');
     return;
   }
-
-  const appliedLabel =
-    formatEffectLabel(lastAppliedEffect);
-
-  const isSynced =
-    isCurrentSettingAppliedToOutput();
-
-  if (isSynced) {
-    noteElement.textContent =
-      "현재 출력 신호: " + appliedLabel +
-      " - 현재 선택한 설정과 일치합니다.";
-
-    noteElement.classList.remove("warn");
-
-  } else {
-    noteElement.textContent =
-      "현재 출력 신호: " + appliedLabel +
-      " - 선택/설정이 변경되었습니다. " +
-      "Apply Effect를 다시 눌러야 반영됩니다. " +
-      "(재생·다운로드는 위 출력 신호 기준)";
-
-    noteElement.classList.add("warn");
-  }
-
-  let canvasMessage =
-    "출력 신호 준비됨: " + appliedLabel +
-    ", " + outputSignal.length + " samples\n" +
-    "파형 표시는 이후 단계에서 구현";
-
-  if (!isSynced) {
-    canvasMessage +=
-      "\n(현재 선택한 설정과 다름 - Apply Effect 필요)";
-  }
-
-  drawPlaceholder(
-    getElement("canvasOutputWaveform"),
-    canvasMessage
-  );
+  const selected = selectedEffect();
+  const synced = selected.type === lastAppliedEffect.type &&
+    Object.entries(selected.params).every(([key, value]) => lastAppliedEffect.params[key] === value);
+  note.textContent = `현재 출력 신호: ${formatEffectLabel(lastAppliedEffect)}` +
+    (synced ? ' - 현재 설정과 일치합니다.' : ' - 설정 변경됨. Apply Effect를 다시 누르세요. (그래프·재생·저장은 이전 적용값 기준)');
+  note.classList.toggle('warn', !synced);
 }
 
-/*
-   STEP 4 변경:
-   Delay는 입력 길이 + D의 출력 길이를 갖기 때문에
-   expectedLength 매개변수를 추가한다.
-*/
-
-function validateOutputSignal(
-  candidateSignal,
-  referenceSignal,
-  expectedLength = referenceSignal.length
-) {
-  if (!(candidateSignal instanceof Float32Array)) {
-    return {
-      ok: false,
-      message: "출력 신호가 Float32Array가 아닙니다.",
-      peakAbs: 0
-    };
+function updateEffectControlsUI() {
+  const type = getSelectedEffectType();
+  document.querySelectorAll('.effect-option').forEach(card => card.classList.toggle('selected', card.dataset.effect === type));
+  document.querySelectorAll('.param-row').forEach(row => {
+    const active = row.dataset.paramFor === type;
+    row.classList.toggle('inactive', !active);
+    row.querySelector('input').disabled = !active;
+  });
+  for (const id of Object.keys(DEFAULT_PARAMS)) {
+    const unit = id === 'delayTime' ? ' ms' : id === 'delayMix' ? ' %' : '';
+    setText(`${id}Value`, getElement(id).value + unit);
   }
-
-  if (candidateSignal.length !== expectedLength) {
-    return {
-      ok: false,
-      message:
-        "출력 샘플 수(" + candidateSignal.length +
-        ")가 기대 샘플 수(" + expectedLength +
-        ")와 다릅니다.",
-      peakAbs: 0
-    };
-  }
-
-  let peakAbs = 0;
-
-  for (let i = 0; i < candidateSignal.length; i++) {
-    const sampleValue = candidateSignal[i];
-
-    if (!Number.isFinite(sampleValue)) {
-      return {
-        ok: false,
-        message: "NaN 또는 Infinity가 존재합니다.",
-        peakAbs: peakAbs
-      };
-    }
-
-    peakAbs =
-      Math.max(peakAbs, Math.abs(sampleValue));
-  }
-
-  if (peakAbs > 1.0) {
-    return {
-      ok: false,
-      message: "출력 진폭이 -1~1 범위를 벗어났습니다.",
-      peakAbs: peakAbs
-    };
-  }
-
-  return {
-    ok: true,
-    message: "",
-    peakAbs: peakAbs
-  };
-}
-
-// 항상 원본 입력 배열에서 시작한다.
-function applyEffect() {
-  if (inputSignal === null) {
-    setStatusMessage(
-      "입력 신호가 없습니다. 먼저 신호를 생성하세요.",
-      true
-    );
-    return;
-  }
-
-  const selectedEffectType =
-    getSelectedEffectType();
-
-  const effectParams =
-    getEffectParams();
-
-  let newOutputSignal = null;
-  let appliedParams = {};
-
-  try {
-    switch (selectedEffectType) {
-
-      case "clean":
-        newOutputSignal =
-          new Float32Array(inputSignal);
-
-        appliedParams = {};
-        break;
-
-      case "overdrive":
-        newOutputSignal = applyOverdrive(
-          inputSignal,
-          effectParams.overdriveGain
-        );
-
-        appliedParams = {
-          gain: effectParams.overdriveGain
-        };
-        break;
-
-      case "distortion":
-        newOutputSignal = applyDistortion(
-          inputSignal,
-          effectParams.distortionGain
-        );
-
-        appliedParams = {
-          gain: effectParams.distortionGain
-        };
-        break;
-
-      case "delay":
-        newOutputSignal = applyDelay(
-          inputSignal,
-          sampleRate,
-          effectParams.delayTimeMs,
-          effectParams.delayMixPercent
-        );
-
-        appliedParams = {
-          delayTimeMs: effectParams.delayTimeMs,
-          delayMixPercent: effectParams.delayMixPercent
-        };
-        break;
-
-      default:
-        throw new Error("알 수 없는 이펙터입니다.");
-    }
-
-  } catch (error) {
-    console.error(error);
-
-    setStatusMessage(
-      "[오류] 이펙터 적용 실패: " + error.message,
-      true
-    );
-
-    return;
-  }
-
-  // Delay만 출력 길이가 증가한다.
-  const expectedLength =
-    inputSignal.length +
-    (
-      selectedEffectType === "delay"
-        ? Math.round(
-            sampleRate *
-            appliedParams.delayTimeMs / 1000
-          )
-        : 0
-    );
-
-  const validationResult = validateOutputSignal(
-    newOutputSignal,
-    inputSignal,
-    expectedLength
-  );
-
-  if (!validationResult.ok) {
-    setStatusMessage(
-      "[오류] 출력 검증 실패: " +
-      validationResult.message,
-      true
-    );
-    return;
-  }
-
-  // Clean 모드에서만 샘플 단위 완전 일치 확인
-  if (selectedEffectType === "clean") {
-    for (let i = 0; i < inputSignal.length; i++) {
-      if (newOutputSignal[i] !== inputSignal[i]) {
-        setStatusMessage(
-          "[오류] Clean 출력이 입력과 일치하지 않습니다.",
-          true
-        );
-        return;
-      }
-    }
-  }
-
-  // 재적용 시 이전 음원의 재생을 정지한다.
-  stopAudio();
-
-  outputSignal = newOutputSignal;
-
-  lastAppliedEffect = {
-    type: selectedEffectType,
-    params: appliedParams
-  };
-
   refreshEffectStatusDisplay();
-  updateDelayReadouts();
   updateFeatureButtons();
-
-  const appliedLabel =
-    formatEffectLabel(lastAppliedEffect);
-
-  const peakText =
-    validationResult.peakAbs.toFixed(4);
-
-  const cleanNote =
-    selectedEffectType === "clean"
-      ? " / 입력과 동일 확인"
-      : "";
-
-  setStatusMessage(
-    "적용 완료: " + appliedLabel +
-    " / 출력 " + outputSignal.length + " samples" +
-    cleanNote +
-    " / 최대 절대값 " + peakText +
-    " - 처리음 재생 또는 WAV 다운로드를 사용하세요."
-  );
 }
 
-/* ===== 8. 재생 및 WAV 다운로드 ===== */
+function resetEffectSettings() {
+  stopAudio();
+  document.querySelector('input[name="effectType"][value="clean"]').checked = true;
+  for (const [id, value] of Object.entries(DEFAULT_PARAMS)) getElement(id).value = value;
+  updateEffectControlsUI();
+  setStatusMessage('설정 초기화 완료. Apply Effect를 누르면 반영됩니다.');
+}
 
-function playAudio(target) {
-  if (currentSourceNode !== null) {
-    setStatusMessage(
-      "이미 재생 중입니다. 먼저 정지하세요.",
-      true
-    );
-    return;
-  }
+function updateSignalInfoDisplay() {
+  setText('infoFileName', inputName || '-');
+  setText('infoSampleRate', inputSignal ? `${sampleRate} Hz` : '-');
+  setText('infoBitDepth', !inputSignal ? '-' : inputBitDepth === null ? '생성 신호(Float)' : `${inputBitDepth} bit`);
+  setText('infoDuration', inputSignal ? `${num(inputSignal.length / sampleRate, 3)} s` : '-');
+}
 
-  let samplesToPlay = null;
-  let targetLabel = "";
+function renderWaveforms() {
+  const a = getElement('canvasInputWaveform'), b = getElement('canvasOutputWaveform');
+  if (!inputSignal) { drawPlaceholder(a, '입력 신호 없음'); drawPlaceholder(b, '출력 신호 없음'); return; }
+  // 입력과 출력은 동일한 확대 위치 및 시간축을 사용한다.
+  const duration = zoom20ms ? Math.min(ZOOM_SECONDS, inputSignal.length / sampleRate)
+    : Math.max(inputSignal.length, outputSignal?.length || 0) / sampleRate;
+  const start = zoom20ms ? findZoomStart(inputSignal, sampleRate, duration) : 0;
+  drawWaveform(a, inputSignal, sampleRate, INPUT_COLOR, duration, start, zoom20ms);
+  drawWaveform(b, outputSignal, sampleRate, OUTPUT_COLOR, duration, start, zoom20ms);
+}
 
-  if (target === "original") {
-    samplesToPlay = inputSignal;
-    targetLabel = "원본";
+function updateDelayReadouts() {
+  for (const id of ['readoutDelaySet', 'readoutDelayMeasured', 'readoutDelayError']) setText(id, '-');
+  if (lastAppliedEffect?.type !== 'delay' || !outputSignal) return;
+  const { delayTimeMs, delayMixPercent } = lastAppliedEffect.params;
+  setText('readoutDelaySet', `${delayTimeMs} ms`);
+  setText('readoutDelayError', 'N/A');
+  if (delayMixPercent === 0) { setText('readoutDelayMeasured', 'Echo 없음'); return; }
+  if (inputSourceType !== 'impulse') { setText('readoutDelayMeasured', 'N/A (임펄스 필요)'); return; }
+  const result = measureDelay(inputSignal, outputSignal, sampleRate, delayTimeMs);
+  setText('readoutDelayMeasured', result ? `${num(result.measuredDelayMs, 3)} ms` : '측정 불가');
+  if (result) setText('readoutDelayError', `${num(result.errorMs)} ms (${num(result.errorPercent, 4)}%)`);
+}
 
-  } else if (target === "processed") {
-    samplesToPlay = outputSignal;
-    targetLabel = "처리음";
-
+function renderAnalysis() {
+  renderWaveforms();
+  const canvas = getElement('canvasSpectrum');
+  if (!inputSignal) drawPlaceholder(canvas, '스펙트럼 미계산');
+  else if (inputSourceType === 'impulse') {
+    // 중앙 구간 FFT는 시작점 임펄스를 놓치므로 불필요한 FFT 계산을 하지 않는다.
+    drawPlaceholder(canvas, '임펄스는 Delay 시간 검증용 신호입니다.\n스펙트럼 비교에는 사인파 또는 WAV를 사용하세요.');
   } else {
-    setStatusMessage("잘못된 재생 대상입니다.", true);
-    return;
+    const start = Math.max(0, Math.floor((inputSignal.length - FFT_SIZE) / 2));
+    const end = Math.min(inputSignal.length, start + FFT_SIZE);
+    const a = calculateFFT(inputSignal, sampleRate, FFT_SIZE, start);
+    const b = outputSignal ? calculateFFT(outputSignal.subarray(0, end), sampleRate, FFT_SIZE, start) : null;
+    drawSpectrum(canvas, a, b);
   }
+  // 다중 주파수의 기타 음원과 Delay는 사인파 THD 실험 대상이 아니다.
+  const thd = outputSignal && inputSourceType === 'sine' && lastAppliedEffect.type !== 'delay'
+    ? calculateTHD(outputSignal, sampleRate, DEFAULT_SINE_FREQUENCY) : null;
+  setText('readoutThd', !outputSignal ? '-' : thd === null ? 'N/A' : `${num(thd, 4)} %`);
+  updateDelayReadouts();
+}
 
-  if (samplesToPlay === null) {
-    setStatusMessage(
-      targetLabel + " 신호가 없습니다.",
-      true
-    );
-    return;
-  }
+function setInputSignal(samples, rate, type, bitDepth, name) {
+  stopAudio();
+  inputSignal = samples;
+  sampleRate = rate;
+  inputSourceType = type;
+  inputBitDepth = bitDepth;
+  inputName = name;
+  outputSignal = null;
+  lastAppliedEffect = null;
+  // 기타 선택 실험은 입력 파일에 종속되므로 새 입력에서 결과를 초기화한다.
+  resetExperiments();
+  updateSignalInfoDisplay();
+  renderAnalysis();
+  refreshEffectStatusDisplay();
+  updateFeatureButtons();
+}
 
+function applyEffect() {
+  if (!inputSignal) return;
+  const effect = selectedEffect();
+  const { type, params } = effect;
   try {
-    if (audioContext === null) {
-      const AudioContextClass =
-        window.AudioContext ||
-        window.webkitAudioContext;
+    let output;
+    let expectedLength = inputSignal.length;
+    // 이전 처리음이 아닌 원본에 항상 한 종류의 이펙터만 적용한다.
+    switch (type) {
+      case 'clean': output = inputSignal.slice(); break;
+      case 'overdrive': output = applyOverdrive(inputSignal, params.gain); break;
+      case 'distortion': output = applyDistortion(inputSignal, params.gain); break;
+      case 'delay':
+        output = applyDelay(inputSignal, sampleRate, params.delayTimeMs, params.delayMixPercent);
+        expectedLength += Math.round(sampleRate * params.delayTimeMs / 1000);
+        break;
+      default: throw new Error('알 수 없는 이펙터입니다.');
+    }
+    const validation = validateOutputSignal(output, inputSignal, expectedLength);
+    if (!validation.ok) throw new Error(validation.message);
+    if (type === 'clean' && !output.every((v, i) => v === inputSignal[i])) {
+      throw new Error('Clean 출력이 입력과 일치하지 않습니다.');
+    }
+    stopAudio();
+    outputSignal = output;
+    lastAppliedEffect = effect;
+    renderAnalysis();
+    refreshEffectStatusDisplay();
+    updateFeatureButtons();
+    setStatusMessage(`적용 완료: ${formatEffectLabel(effect)} / 출력 ${output.length} samples / 최대 절대값 ${num(validation.peakAbs, 4)}`);
+  } catch (error) { reportError('이펙터 적용 실패', error); }
+}
 
-      if (!AudioContextClass) {
-        throw new Error("Web Audio API를 지원하지 않습니다.");
-      }
-
+/* 9. Web Audio API 재생 및 WAV 저장 */
+function playAudio(target) {
+  if (currentSourceNode) return;
+  const samples = target === 'original' ? inputSignal : target === 'processed' ? outputSignal : null;
+  const label = target === 'original' ? '원본' : '처리음';
+  if (!samples) return;
+  try {
+    if (!audioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('Web Audio API를 지원하지 않습니다.');
       audioContext = new AudioContextClass();
     }
-
-    // 실제 배열 길이와 샘플링 주파수를 사용한다.
-    const audioBuffer = audioContext.createBuffer(
-      1,
-      samplesToPlay.length,
-      sampleRate
-    );
-
-    audioBuffer.copyToChannel(samplesToPlay, 0);
-
-    const sourceNode =
-      audioContext.createBufferSource();
-
-    sourceNode.buffer = audioBuffer;
-
-    const gainNode =
-      audioContext.createGain();
-
-    // 재생 음량만 조절하며 분석 배열은 변경하지 않는다.
-    gainNode.gain.value = PLAYBACK_VOLUME;
-
-    sourceNode.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-
-    sourceNode.onended = function () {
-      if (currentSourceNode === sourceNode) {
-        sourceNode.disconnect();
-        gainNode.disconnect();
-
-        currentSourceNode = null;
-        currentGainNode = null;
-
-        updateFeatureButtons();
-        setStatusMessage(targetLabel + " 재생 종료");
-      }
+    const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
+    buffer.copyToChannel(samples, 0);
+    const source = audioContext.createBufferSource();
+    const gain = audioContext.createGain();
+    source.buffer = buffer;
+    // 재생 음량만 50%로 설정하고 분석용 샘플은 수정하지 않는다.
+    gain.gain.value = PLAYBACK_VOLUME;
+    source.connect(gain); gain.connect(audioContext.destination);
+    currentSourceNode = source; currentGainNode = gain;
+    source.onended = () => {
+      if (currentSourceNode !== source) return;
+      source.disconnect(); gain.disconnect();
+      currentSourceNode = currentGainNode = null;
+      updateFeatureButtons(); setStatusMessage(`${label} 재생 종료`);
     };
-
-    currentSourceNode = sourceNode;
-    currentGainNode = gainNode;
-
-    sourceNode.start();
-
-    if (audioContext.state === "suspended") {
-      audioContext.resume().catch(function (error) {
-        console.error(error);
-
-        if (currentSourceNode === sourceNode) {
-          stopAudio();
-        }
-
-        setStatusMessage(
-          "[오류] 오디오 장치 시작 실패: " + error.message,
-          true
-        );
-      });
-    }
-
+    source.start();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(error => {
+      if (currentSourceNode === source) { stopAudio(); reportError('오디오 시작 실패', error); }
+    });
     updateFeatureButtons();
-
-    setStatusMessage(
-      targetLabel +
-      " 재생 중... (" +
-      sampleRate + " Hz, 음량 " +
-      Math.round(PLAYBACK_VOLUME * 100) + "%)"
-    );
-
-  } catch (error) {
-    console.error(error);
-
-    stopAudio();
-    updateFeatureButtons();
-
-    setStatusMessage(
-      "[오류] 재생 실패: " + error.message,
-      true
-    );
-  }
+    setStatusMessage(`${label} 재생 중... (${sampleRate} Hz, 음량 ${PLAYBACK_VOLUME * 100}%)`);
+  } catch (error) { stopAudio(); reportError('재생 실패', error); }
 }
 
 function stopAudio() {
-  if (currentSourceNode === null) {
-    return;
-  }
-
-  const sourceNode = currentSourceNode;
-  const gainNode = currentGainNode;
-
-  currentSourceNode = null;
-  currentGainNode = null;
-
-  sourceNode.onended = null;
-
-  try {
-    sourceNode.stop();
-  } catch (error) {
-    // 이미 종료된 노드일 수 있으므로 무시
-  }
-
-  sourceNode.disconnect();
-
-  if (gainNode !== null) {
-    gainNode.disconnect();
-  }
-
+  if (!currentSourceNode) return;
+  const source = currentSourceNode;
+  const gain = currentGainNode;
+  currentSourceNode = currentGainNode = null;
+  source.onended = null;
+  try { source.stop(); } catch { /* 이미 종료된 경우 */ }
+  source.disconnect();
+  if (gain) gain.disconnect();
   updateFeatureButtons();
-  setStatusMessage("재생 정지");
+  setStatusMessage('재생 정지');
 }
 
 function downloadWav() {
-  if (outputSignal === null) {
-    setStatusMessage(
-      "저장할 출력 신호가 없습니다.",
-      true
-    );
-    return;
-  }
-
+  if (!outputSignal) return;
   try {
-    const wavArrayBuffer =
-      encodeWav(outputSignal, sampleRate, 16);
-
-    const wavBlob =
-      new Blob([wavArrayBuffer], {
-        type: "audio/wav"
-      });
-
-    const objectUrl =
-      URL.createObjectURL(wavBlob);
-
-    const effectTypeLabel =
-      lastAppliedEffect !== null
-        ? lastAppliedEffect.type
-        : "output";
-
-    const downloadFileName =
-      "guitarfx_" +
-      effectTypeLabel + "_" +
-      makeSafeFileBaseName(inputName) +
-      ".wav";
-
-    const linkElement =
-      document.createElement("a");
-
-    linkElement.href = objectUrl;
-    linkElement.download = downloadFileName;
-
-    document.body.appendChild(linkElement);
-    linkElement.click();
-    document.body.removeChild(linkElement);
-
-    setTimeout(function () {
-      URL.revokeObjectURL(objectUrl);
-    }, 1000);
-
-    setStatusMessage(
-      "WAV 저장: " + downloadFileName +
-      " (" + sampleRate + " Hz, 16-bit, Mono, " +
-      wavArrayBuffer.byteLength + " bytes)"
-    );
-
-  } catch (error) {
-    console.error(error);
-
-    setStatusMessage(
-      "[오류] WAV 다운로드 실패: " + error.message,
-      true
-    );
-  }
+    const buffer = encodeWav(outputSignal, sampleRate, 16);
+    const base = inputName.replace(/\.wav$/i, '').replace(/[^A-Za-z0-9가-힣_-]+/g, '_').slice(0, 60) || 'signal';
+    const filename = `guitarfx_${lastAppliedEffect.type}_${base}.wav`;
+    saveBlob(new Blob([buffer], { type: 'audio/wav' }), filename);
+    setStatusMessage(`WAV 저장: ${filename} (${sampleRate} Hz, 16-bit, Mono)`);
+  } catch (error) { reportError('WAV 다운로드 실패', error); }
 }
 
-/* ===== 9. 신호 분석 함수 ===== */
-
-// TODO: STEP 5에서 실제 파형 구현
-function drawWaveform(
-  canvas,
-  samples,
-  sampleRateHz,
-  lineColor
-) {
-  if (!samples) {
-    drawPlaceholder(canvas, "신호 없음");
-  }
-
-  notImplemented("drawWaveform");
-}
-
-// TODO: STEP 5에서 radix-2 FFT 구현
-function calculateFFT(
-  samples,
-  sampleRateHz,
-  fftSize
-) {
-  notImplemented("calculateFFT");
-  return null;
-}
-
-// TODO: STEP 5에서 주파수 스펙트럼 구현
-function drawSpectrum(
-  canvas,
-  inputSpectrum,
-  outputSpectrum
-) {
-  notImplemented("drawSpectrum");
-}
-
-// TODO: STEP 5에서 2~9차 고조파 THD 구현
-function calculateTHD(
-  samples,
-  sampleRateHz,
-  fundamentalHz,
-  harmonicCount
-) {
-  notImplemented("calculateTHD");
-  return null;
-}
-
-/*
-   STEP 4: 실제 Delay 시간 측정
-
-   설정된 Delay Time을 측정값으로 사용하지 않는다.
-   입력 및 출력 배열에서 실제 임펄스 위치를 탐색한다.
-
-   측정 지연 샘플 = Echo 위치 - 원본 위치
-   측정 지연 시간 = 지연 샘플 / fs * 1000
-*/
-
-function measureDelay(
-  inputSamples,
-  outputSamples,
-  sampleRateHz,
-  expectedDelayMs
-) {
-  if (
-    !(inputSamples instanceof Float32Array) ||
-    !(outputSamples instanceof Float32Array) ||
-    !Number.isFinite(sampleRateHz) ||
-    sampleRateHz <= 0 ||
-    !Number.isFinite(expectedDelayMs) ||
-    expectedDelayMs <= 0
-  ) {
-    return null;
-  }
-
-  // 입력이 단일 임펄스인지 검사
-  let inputIndex = -1;
-
-  for (let i = 0; i < inputSamples.length; i++) {
-    if (!Number.isFinite(inputSamples[i])) {
-      return null;
-    }
-
-    if (inputSamples[i] !== 0) {
-      if (inputIndex !== -1) {
-        return null;
-      }
-
-      inputIndex = i;
-    }
-  }
-
-  if (inputIndex === -1) {
-    return null;
-  }
-
-  // 실제 출력 배열 전체에서 두 임펄스를 탐색한다.
-  let dryIndex = -1;
-  let echoIndex = -1;
-
-  for (let i = 0; i < outputSamples.length; i++) {
-
-    if (!Number.isFinite(outputSamples[i])) {
-      return null;
-    }
-
-    if (outputSamples[i] === 0) {
-      continue;
-    }
-
-    if (dryIndex === -1) {
-      dryIndex = i;
-
-    } else if (echoIndex === -1) {
-      echoIndex = i;
-
-    } else {
-      // 단일 Echo가 아닌 신호는 측정 대상에서 제외
-      return null;
-    }
-  }
-
-  // Echo가 없거나 원본 위치가 맞지 않으면 측정 불가
-  if (
-    dryIndex !== inputIndex ||
-    echoIndex <= dryIndex
-  ) {
-    return null;
-  }
-
-  const measuredDelaySamples =
-    echoIndex - dryIndex;
-
-  const measuredDelayMs =
-    measuredDelaySamples / sampleRateHz * 1000;
-
-  const errorMs =
-    Math.abs(measuredDelayMs - expectedDelayMs);
-
-  const errorPercent =
-    errorMs / expectedDelayMs * 100;
-
-  return {
-    measuredDelaySamples: measuredDelaySamples,
-    measuredDelayMs: measuredDelayMs,
-    errorMs: errorMs,
-    errorPercent: errorPercent
-  };
-}
-
-// 마지막으로 실제 적용한 Delay 측정 결과 표시
-function updateDelayReadouts() {
-  const setElement =
-    getElement("readoutDelaySet");
-
-  const measuredElement =
-    getElement("readoutDelayMeasured");
-
-  const errorElement =
-    getElement("readoutDelayError");
-
-  setElement.textContent = "-";
-  measuredElement.textContent = "-";
-  errorElement.textContent = "-";
-
-  if (
-    lastAppliedEffect === null ||
-    lastAppliedEffect.type !== "delay" ||
-    outputSignal === null
-  ) {
-    return;
-  }
-
-  const delayTimeMs =
-    lastAppliedEffect.params.delayTimeMs;
-
-  const delayMixPercent =
-    lastAppliedEffect.params.delayMixPercent;
-
-  setElement.textContent =
-    delayTimeMs + " ms";
-
-  // Mix가 0이면 Echo가 생성되지 않는다.
-  if (delayMixPercent === 0) {
-    measuredElement.textContent = "Echo 없음";
-    errorElement.textContent = "N/A";
-    return;
-  }
-
-  // 일반 기타 음원은 임펄스 기반 측정 대상이 아니다.
-  if (inputSourceType !== "impulse") {
-    measuredElement.textContent = "N/A (임펄스 필요)";
-    errorElement.textContent = "N/A";
-    return;
-  }
-
-  const result = measureDelay(
-    inputSignal,
-    outputSignal,
-    sampleRate,
-    delayTimeMs
-  );
-
-  if (result === null) {
-    measuredElement.textContent = "측정 불가";
-    errorElement.textContent = "N/A";
-    return;
-  }
-
-  measuredElement.textContent =
-    result.measuredDelayMs.toFixed(3) + " ms";
-
-  errorElement.textContent =
-    result.errorMs.toFixed(6) + " ms (" +
-    result.errorPercent.toFixed(4) + "%)";
-}
-
-/* ===== 10. 정량적 실험 함수 ===== */
-
-// TODO: STEP 6에서 WAV 입출력 오차 실험 구현
+/* 10. 정량적 실험: 고정된 테스트 조건에서 실제 배열을 계산한다. */
+// 원본 사인파를 WAV로 변환한 뒤 재복원하여 양자화 오차와 RMSE를 측정한다.
 function runWavIoExperiment() {
-  notImplemented("runWavIoExperiment");
-  return null;
+  const x = testSine();
+  const decoded = decodeWav(encodeWav(x, DEFAULT_SAMPLE_RATE, 16));
+  const y = decoded.samples;
+  const same = x.length === y.length;
+  if (!same) return { same, max: null, rmse: null, lsb: null, pass: false };
+  let max = 0, sum = 0;
+  for (let i = 0; i < x.length; i++) {
+    const e = x[i] - y[i];
+    max = Math.max(max, Math.abs(e)); sum += e * e;
+  }
+  return { same, max, rmse: Math.sqrt(sum / x.length), lsb: max * PCM_SCALE,
+    pass: max <= 1 / PCM_SCALE && decoded.sampleRate === DEFAULT_SAMPLE_RATE && decoded.bitDepth === 16 };
 }
 
-// TODO: STEP 6에서 Gain별 THD 실험 구현
+// Gain 이외의 조건을 고정하여 두 비선형 이펙터의 THD를 비교한다.
 function runGainThdExperiment() {
-  notImplemented("runGainThdExperiment");
-  return null;
+  const x = testSine();
+  const thd = samples => calculateTHD(samples, DEFAULT_SAMPLE_RATE, DEFAULT_SINE_FREQUENCY);
+  return { clean: thd(x), rows: EXPERIMENT_GAIN_LIST.map(gain => ({
+    gain, od: thd(applyOverdrive(x, gain)), dist: thd(applyDistortion(x, gain))
+  })) };
 }
 
-// TODO: STEP 6에서 Delay 정확도 자동 실험 구현
 function runDelayExperiment() {
-  notImplemented("runDelayExperiment");
-  return null;
+  const x = testImpulse(), fs = DEFAULT_SAMPLE_RATE;
+  return EXPERIMENT_DELAY_LIST_MS.map(ms => {
+    const y = applyDelay(x, fs, ms, TEST_MIX);
+    const m = measureDelay(x, y, fs, ms);
+    return { ms, measured: m?.measuredDelayMs ?? null, error: m?.errorMs ?? null,
+      percent: m?.errorPercent ?? null, samples: m?.measuredDelaySamples ?? null, length: y.length,
+      pass: m !== null && m.errorMs <= 1000 / fs && y.length === x.length + Math.round(fs * ms / 1000) };
+  });
 }
 
-// TODO: STEP 6에서 전체 실험 실행 및 결과 표시
+// 일반 기타 음원의 THD 대신 Peak, RMS 및 재생 시간을 비교한다.
+function guitarExperiment() {
+  if (inputSourceType !== 'wav' || !inputSignal) return null;
+  const x = inputSignal, rate = sampleRate;
+  function stats(name, y) {
+    let peak = 0, sum = 0;
+    for (const v of y) { peak = Math.max(peak, Math.abs(v)); sum += v * v; }
+    return { name, peak, rms: Math.sqrt(sum / y.length), duration: y.length / rate };
+  }
+  return { file: inputName, rate, rows: [
+    stats('Clean', x),
+    stats(`Overdrive G${GUITAR_TEST_GAIN}`, applyOverdrive(x, GUITAR_TEST_GAIN)),
+    stats(`Distortion G${GUITAR_TEST_GAIN}`, applyDistortion(x, GUITAR_TEST_GAIN)),
+    stats(`Delay ${TEST_DELAY_MS}ms Mix${TEST_MIX}%`, applyDelay(x, rate, TEST_DELAY_MS, TEST_MIX))
+  ] };
+}
+
+function fillTable(id, rows) {
+  const body = getElement(id);
+  body.replaceChildren();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const value of row) tr.insertCell().textContent = String(value);
+  }
+}
+
+function resetExperiments() {
+  experimentResults = null;
+  fillTable('tbodyWavIoError', ['Max Abs Error', 'RMSE', 'Error (LSB)', '샘플 수 일치', '1 LSB 기준'].map(name => [name, '-']));
+  fillTable('tbodyGainThd', EXPERIMENT_GAIN_LIST.map(g => [g, '-', '-']));
+  fillTable('tbodyDelayAccuracy', EXPERIMENT_DELAY_LIST_MS.map(ms => [ms, '-', '-', '-']));
+  fillTable('tbodyGuitarExperiment', []);
+  setText('cleanThdResult', 'Clean THD: 미측정');
+  setText('guitarExperimentNote', 'WAV 업로드 후 실험 실행');
+  setText('experimentNote', '실험을 아직 실행하지 않았습니다. (실제로 계산된 결과만 표시됩니다.)');
+  for (const id of ['canvasExperiment', 'canvasDelayExperiment']) drawPlaceholder(getElement(id), '실험 미실행');
+}
+
 function runExperiments() {
-  notImplemented("runExperiments");
-}
-
-// TODO: 실제 실험 결과를 CSV로 저장
-function exportCSV() {
-  notImplemented("exportCSV");
-}
-
-// TODO: 실제 그래프를 PNG로 저장
-function exportGraph() {
-  notImplemented("exportGraph");
-}
-
-/* ===== 11. 이벤트 연결 ===== */
-
-function bindEvents() {
-
-  getElement("btnLoadWav").addEventListener(
-    "click",
-    function () {
-      getElement("wavFileInput").click();
-    }
-  );
-
-  getElement("wavFileInput").addEventListener(
-    "change",
-    async function (event) {
-      const fileInputElement = event.target;
-      const selectedFile = fileInputElement.files[0];
-
-      if (selectedFile) {
-        await loadWav(selectedFile);
-      }
-
-      fileInputElement.value = "";
-    }
-  );
-
-  // 220Hz 사인파 생성
-  getElement("btnGenerateSine").addEventListener(
-    "click",
-    function () {
-      try {
-        const sineSamples = generateSine(
-          DEFAULT_SINE_FREQUENCY,
-          DEFAULT_SIGNAL_DURATION,
-          DEFAULT_SAMPLE_RATE,
-          DEFAULT_SINE_AMPLITUDE
-        );
-
-        setInputSignal(
-          sineSamples,
-          DEFAULT_SAMPLE_RATE,
-          "sine",
-          null,
-          "Sine " +
-          DEFAULT_SINE_FREQUENCY +
-          "Hz (generated)"
-        );
-
-        setStatusMessage(
-          DEFAULT_SINE_FREQUENCY +
-          "Hz 사인파 생성 완료: " +
-          sineSamples.length + " samples, " +
-          DEFAULT_SAMPLE_RATE + " Hz, 진폭 " +
-          DEFAULT_SINE_AMPLITUDE
-        );
-
-      } catch (error) {
-        console.error(error);
-
-        setStatusMessage(
-          "[오류] 사인파 생성 실패: " + error.message,
-          true
-        );
-      }
-    }
-  );
-
-  // 임펄스 테스트 신호 생성
-  getElement("btnGenerateImpulse").addEventListener(
-    "click",
-    function () {
-      try {
-        const impulseSamples = generateImpulse(
-          DEFAULT_SIGNAL_DURATION,
-          DEFAULT_SAMPLE_RATE,
-          DEFAULT_IMPULSE_INDEX
-        );
-
-        setInputSignal(
-          impulseSamples,
-          DEFAULT_SAMPLE_RATE,
-          "impulse",
-          null,
-          "Impulse (generated)"
-        );
-
-        setStatusMessage(
-          "임펄스 신호 생성 완료: " +
-          impulseSamples.length + " samples, " +
-          DEFAULT_SAMPLE_RATE + " Hz, 임펄스 위치 n0 = " +
-          DEFAULT_IMPULSE_INDEX
-        );
-
-      } catch (error) {
-        console.error(error);
-
-        setStatusMessage(
-          "[오류] 임펄스 생성 실패: " + error.message,
-          true
-        );
-      }
-    }
-  );
-
-  // 이펙터 선택 변경
-  document.querySelectorAll(
-    'input[name="effectType"]'
-  ).forEach(function (radio) {
-
-    radio.addEventListener("change", function () {
-      updateEffectControlsUI();
-      updateFeatureButtons();
-      refreshEffectStatusDisplay();
-    });
-
-  });
-
-  // 슬라이더 설정 변경
-  [
-    "overdriveGain",
-    "distortionGain",
-    "delayTime",
-    "delayMix"
-  ].forEach(function (sliderId) {
-
-    getElement(sliderId).addEventListener(
-      "input",
-      function () {
-        updateParamDisplays();
-        refreshEffectStatusDisplay();
-      }
-    );
-
-  });
-
-  getElement("btnApplyEffect").addEventListener(
-    "click",
-    applyEffect
-  );
-
-  getElement("btnPlayOriginal").addEventListener(
-    "click",
-    function () {
-      playAudio("original");
-    }
-  );
-
-  getElement("btnPlayProcessed").addEventListener(
-    "click",
-    function () {
-      playAudio("processed");
-    }
-  );
-
-  getElement("btnStopAudio").addEventListener(
-    "click",
-    stopAudio
-  );
-
-  getElement("btnDownloadWav").addEventListener(
-    "click",
-    downloadWav
-  );
-
-  getElement("btnRunExperiment").addEventListener(
-    "click",
-    runExperiments
-  );
-
-  getElement("btnExportCSV").addEventListener(
-    "click",
-    exportCSV
-  );
-
-  getElement("btnExportGraph").addEventListener(
-    "click",
-    exportGraph
-  );
-}
-
-/* ===== 12. 프로그램 초기화 ===== */
-
-function initApp() {
-  bindEvents();
-  updateParamDisplays();
-  updateEffectControlsUI();
-  updateSignalInfoDisplay();
-  renderExperimentPlaceholders();
-  resetAnalysisDisplay();
-  refreshEffectStatusDisplay();
-  updateFeatureButtons();
-}
-
-window.addEventListener(
-  "DOMContentLoaded",
-  initApp
-);
-
-</script>
-
-
-<script>
-(() => {
-  "use strict";
-
-  /* =====================================================
-     Guitar FX Lab - STEP 5
-     Waveform / FFT / THD
-
-     기존 STEP 4 기능 유지
-     1. 시간 영역 파형 분석
-     2. 20ms 확대 기능
-     3. Radix-2 FFT
-     4. 주파수 스펙트럼 비교
-     5. 2~9차 고조파 THD 계산
-  ===================================================== */
-
-  let zoom20ms = false;
-
-  const IN = "#4cc9f0";
-  const OUT = "#ff6b6b";
-  const FLOOR_DB = -100;
-
-  /* ===== 1. Canvas 공통 좌표축 ===== */
-
-  function axes(
-    canvas,
-    xMax,
-    yMin,
-    yMax,
-    xName,
-    yName,
-    yTicks
-  ) {
-    const c = canvas.getContext("2d");
-
-    const l = 58;
-    const r = canvas.width - 18;
-    const t = 24;
-    const b = canvas.height - 35;
-
-    const X = x => l + x / xMax * (r - l);
-
-    const Y = y =>
-      b - (y - yMin) / (yMax - yMin) * (b - t);
-
-    c.fillStyle = "#0d0d0d";
-    c.fillRect(0, 0, canvas.width, canvas.height);
-
-    c.font = "11px Arial";
-    c.textBaseline = "middle";
-    c.lineWidth = 1;
-
-    function line(x1, y1, x2, y2) {
-      c.beginPath();
-      c.moveTo(x1, y1);
-      c.lineTo(x2, y2);
-      c.stroke();
-    }
-
-    c.strokeStyle = "#303030";
-    c.fillStyle = "#aaa";
-
-    // 가로축 눈금
-    for (let i = 0; i <= 5; i++) {
-      const v = xMax * i / 5;
-
-      line(X(v), t, X(v), b);
-
-      c.textAlign = "center";
-
-      c.fillText(
-        Number(v.toPrecision(4)).toString(),
-        X(v),
-        b + 11
-      );
-    }
-
-    // 세로축 눈금
-    for (const v of yTicks) {
-      line(l, Y(v), r, Y(v));
-
-      c.textAlign = "right";
-      c.fillText(String(v), l - 6, Y(v));
-    }
-
-    c.textAlign = "center";
-
-    c.fillText(
-      xName,
-      (l + r) / 2,
-      canvas.height - 8
-    );
-
-    c.save();
-    c.translate(12, (t + b) / 2);
-    c.rotate(-Math.PI / 2);
-    c.fillText(yName, 0, 0);
-    c.restore();
-
-    return { c, l, r, t, b, X, Y };
-  }
-
-  /* ===== 2. 시간 영역 파형 ===== */
-
-  // 입력과 출력에 동일한 시간 및 진폭 축을 적용한다.
-  drawWaveform = function (
-    canvas,
-    samples,
-    fs,
-    color,
-    duration
-  ) {
-    if (!samples || !samples.length) {
-      drawPlaceholder(canvas, "신호 없음");
-      return;
-    }
-
-    const sec = duration || samples.length / fs;
-
-    const {
-      c, l, r, t, b, X, Y
-    } = axes(
-      canvas,
-      sec * 1000,
-      -1,
-      1,
-      "Time (ms)",
-      "Amplitude",
-      [-1, -0.5, 0, 0.5, 1]
-    );
-
-    const count = Math.min(
-      samples.length,
-      Math.ceil(sec * fs)
-    );
-
-    c.save();
-
-    c.beginPath();
-    c.rect(l, t, r - l, b - t);
-    c.clip();
-
-    c.strokeStyle = color;
-    c.lineWidth = 1.3;
-
-    c.beginPath();
-
-    if (count <= r - l) {
-
-      // 샘플 수가 적으면 모든 샘플을 연결한다.
-      for (let i = 0; i < count; i++) {
-        const x = X(i / fs * 1000);
-        const y = Y(samples[i]);
-
-        if (i === 0) {
-          c.moveTo(x, y);
-        } else {
-          c.lineTo(x, y);
-        }
-      }
-
-      if (count === 1) {
-        c.lineTo(X(0) + 1, Y(samples[0]));
-      }
-
-    } else {
-
-      // 긴 신호는 픽셀 구간별 최솟값과 최댓값을
-      // 사용하여 중요한 피크가 사라지지 않게 한다.
-      for (let p = 0; p < r - l; p++) {
-
-        const a = Math.floor(
-          p * sec * fs / (r - l)
-        );
-
-        const z = Math.min(
-          count,
-          Math.floor(
-            (p + 1) * sec * fs / (r - l)
-          )
-        );
-
-        if (a >= z) continue;
-
-        let lo = Infinity;
-        let hi = -Infinity;
-
-        for (let i = a; i < z; i++) {
-          lo = Math.min(lo, samples[i]);
-          hi = Math.max(hi, samples[i]);
-        }
-
-        c.moveTo(l + p, Y(lo));
-
-        c.lineTo(
-          l + p,
-          Y(hi) - (lo === hi ? 0.5 : 0)
-        );
-      }
-    }
-
-    c.stroke();
-    c.restore();
-
-    c.fillStyle = color;
-    c.textAlign = "left";
-
-    c.fillText(
-      color === IN ? "Input" : "Output",
-      l,
-      10
-    );
-  };
-
-  /* ===== 3. Radix-2 FFT 구현 ===== */
-
-  /*
-     FFT(Fast Fourier Transform)는
-     시간 영역의 신호를 주파수 영역으로 변환한다.
-
-     1. 분석 구간 선택
-     2. Hann Window 적용
-     3. Bit Reversal
-     4. Butterfly 연산
-     5. 단측 진폭 스펙트럼 계산
-
-     외부 FFT 라이브러리를 사용하지 않는다.
-  */
-
-  calculateFFT = function (
-    samples,
-    fs,
-    size = FFT_SIZE,
-    start
-  ) {
-    if (!samples || !samples.length) {
-      return null;
-    }
-
-    if (
-      !Number.isInteger(size) ||
-      size < 2 ||
-      (size & (size - 1))
-    ) {
-      throw new Error(
-        "FFT size must be a power of two"
-      );
-    }
-
-    // 입력 신호 중앙에서 FFT 분석 구간 선택
-    const offset =
-      start === undefined
-        ? Math.max(
-            0,
-            Math.floor(
-              (samples.length - size) / 2
-            )
-          )
-        : start;
-
-    const M = Math.min(
-      size,
-      Math.max(0, samples.length - offset)
-    );
-
-    if (!M) return null;
-
-    // 복소수의 실수부와 허수부
-    const re = new Float64Array(size);
-    const im = new Float64Array(size);
-
-    let windowSum = 0;
-
-    // Hann Window 적용
-    // 신호가 짧으면 나머지 구간은 0으로 유지
-    for (let i = 0; i < M; i++) {
-
-      const w = M > 2
-        ? 0.5 - 0.5 *
-          Math.cos(2 * Math.PI * i / (M - 1))
-        : 1;
-
-      re[i] = samples[offset + i] * w;
-      windowSum += w;
-    }
-
-    // Bit Reversal
-    for (let i = 1, j = 0; i < size; i++) {
-
-      let bit = size >> 1;
-
-      while (j & bit) {
-        j ^= bit;
-        bit >>= 1;
-      }
-
-      j ^= bit;
-
-      if (i < j) {
-        const temp = re[i];
-        re[i] = re[j];
-        re[j] = temp;
-      }
-    }
-
-    // Butterfly 연산
-    // 길이 2, 4, 8, ... N 순서로 계산
-    for (let len = 2; len <= size; len *= 2) {
-
-      const half = len / 2;
-
-      for (let j = 0; j < half; j++) {
-
-        const angle =
-          -2 * Math.PI * j / len;
-
-        const wr = Math.cos(angle);
-        const wi = Math.sin(angle);
-
-        for (let i = j; i < size; i += len) {
-
-          const k = i + half;
-
-          const tr =
-            wr * re[k] - wi * im[k];
-
-          const ti =
-            wr * im[k] + wi * re[k];
-
-          re[k] = re[i] - tr;
-          im[k] = im[i] - ti;
-
-          re[i] += tr;
-          im[i] += ti;
-        }
-      }
-    }
-
-    // 양의 주파수 영역만 사용
-    const frequencies =
-      new Float32Array(size / 2 + 1);
-
-    const magnitudes =
-      new Float32Array(size / 2 + 1);
-
-    for (let k = 0; k <= size / 2; k++) {
-
-      frequencies[k] = k * fs / size;
-
-      // 단측 진폭 스펙트럼 및 Hann Window 보정
-      const scale =
-        (k === 0 || k === size / 2)
-          ? 1
-          : 2;
-
-      magnitudes[k] =
-        scale *
-        Math.hypot(re[k], im[k]) /
-        windowSum;
-    }
-
-    return {
-      frequencies,
-      magnitudes
-    };
-  };
-
-  /* ===== 4. 주파수 스펙트럼 시각화 ===== */
-
-  drawSpectrum = function (
-    canvas,
-    inputSpec,
-    outputSpec
-  ) {
-    const spec = inputSpec || outputSpec;
-
-    if (!spec) {
-      drawPlaceholder(
-        canvas,
-        "스펙트럼 미계산"
-      );
-      return;
-    }
-
-    const fMax = Math.min(
-      5000,
-      spec.frequencies[
-        spec.frequencies.length - 1
-      ]
-    );
-
-    const {
-      c, l, r, t, b, X, Y
-    } = axes(
-      canvas,
-      fMax,
-      FLOOR_DB,
-      10,
-      "Frequency (Hz)",
-      "Magnitude (dBFS)",
-      [-100, -80, -60, -40, -20, 0, 10]
-    );
-
-    function trace(s, color) {
-
-      if (!s) return;
-
-      c.save();
-
-      c.beginPath();
-      c.rect(l, t, r - l, b - t);
-      c.clip();
-
-      c.strokeStyle = color;
-      c.lineWidth = 1.5;
-
-      c.beginPath();
-
-      for (
-        let k = 0;
-        k < s.frequencies.length;
-        k++
-      ) {
-
-        const f = s.frequencies[k];
-
-        // 동일한 Full Scale 기준을 사용한다.
-        // 입력/출력을 개별 정규화하지 않는다.
-        const db = Math.max(
-          FLOOR_DB,
-          20 * Math.log10(
-            Math.max(
-              1e-12,
-              s.magnitudes[k]
-            )
-          )
-        );
-
-        if (k === 0) {
-          c.moveTo(X(f), Y(db));
-        } else {
-          c.lineTo(X(f), Y(db));
-        }
-
-        if (f >= fMax) break;
-      }
-
-      c.stroke();
-      c.restore();
-    }
-
-    // 입력 신호와 출력 신호를 같은 그래프에 표시
-    trace(inputSpec, IN);
-    trace(outputSpec, OUT);
-
-    // 범례
-    c.textAlign = "left";
-
-    c.fillStyle = IN;
-    c.fillText("Input", l, 10);
-
-    if (outputSpec) {
-      c.fillStyle = OUT;
-      c.fillText("Output", l + 70, 10);
-    }
-  };
-
-  /* ===== 5. THD 계산 ===== */
-
-  /*
-     THD: Total Harmonic Distortion
-     총고조파왜율
-
-     THD = sqrt(A2^2 + ... + A9^2) / A1 * 100
-
-     A1: 기본 주파수 진폭
-     A2 ~ A9: 2~9차 고조파 진폭
-
-     FFT bin 위치에 의한 오차를 줄이기 위해
-     전체 테스트 사인파에서 해당 주파수 성분을
-     사인/코사인 투영으로 직접 계산한다.
-  */
-
-  calculateTHD = function (
-    samples,
-    fs,
-    f0,
-    harmonicCount = 9
-  ) {
-    if (
-      !samples ||
-      !samples.length ||
-      !(fs > 0) ||
-      !(f0 > 0) ||
-      !Number.isInteger(harmonicCount) ||
-      harmonicCount < 2 ||
-      harmonicCount * f0 >= fs / 2
-    ) {
-      return null;
-    }
-
-    // k차 고조파의 진폭을 계산한다.
-    function amplitude(k) {
-
-      let s = 0;
-      let c = 0;
-
-      const w =
-        2 * Math.PI * k * f0 / fs;
-
-      for (
-        let n = 0;
-        n < samples.length;
-        n++
-      ) {
-        s += samples[n] *
-          Math.sin(w * n);
-
-        c += samples[n] *
-          Math.cos(w * n);
-      }
-
-      return (
-        2 * Math.hypot(s, c) /
-        samples.length
-      );
-    }
-
-    // 기본 주파수 성분
-    const a1 = amplitude(1);
-
-    // 기본파가 없으면 THD를 계산할 수 없다.
-    if (
-      !Number.isFinite(a1) ||
-      a1 < 1e-10
-    ) {
-      return null;
-    }
-
-    // 2~9차 고조파 제곱합
-    let power = 0;
-
-    for (
-      let k = 2;
-      k <= harmonicCount;
-      k++
-    ) {
-      power += amplitude(k) ** 2;
-    }
-
-    const result =
-      100 * Math.sqrt(power) / a1;
-
-    return Number.isFinite(result)
-      ? result
-      : null;
-  };
-
-  /* ===== 6. 파형 화면 갱신 ===== */
-
-  function renderWaveforms() {
-
-    if (!inputSignal) return;
-
-    // Delay 적용 시 길어진 출력 신호까지 표시
-    const sec = Math.max(
-      inputSignal.length,
-      outputSignal?.length || 0
-    ) / sampleRate;
-
-    // 전체 보기 또는 처음 20ms 확대
-    const duration = zoom20ms
-      ? Math.min(0.02, sec)
-      : sec;
-
-    drawWaveform(
-      getElement("canvasInputWaveform"),
-      inputSignal,
-      sampleRate,
-      IN,
-      duration
-    );
-
-    drawWaveform(
-      getElement("canvasOutputWaveform"),
-      outputSignal,
-      sampleRate,
-      OUT,
-      duration
-    );
-  }
-
-  /* ===== 7. 전체 신호 분석 갱신 ===== */
-
-  function renderAnalysis() {
-
-    if (!inputSignal) return;
-
-    renderWaveforms();
-
-    // 입력 신호 중앙의 동일한 시간 구간을 분석한다.
-    const start = Math.max(
-      0,
-      Math.floor(
-        (inputSignal.length - FFT_SIZE) / 2
-      )
-    );
-
-    const a = calculateFFT(
-      inputSignal,
-      sampleRate,
-      FFT_SIZE,
-      start
-    );
-
-    // 입력이 FFT 크기보다 짧은 경우에도
-    // 입력과 출력에서 동일한 구간을 사용한다.
-    const end = start + Math.min(
-      FFT_SIZE,
-      inputSignal.length - start
-    );
-
-    const b = outputSignal
-      ? calculateFFT(
-          outputSignal.subarray(0, end),
-          sampleRate,
-          FFT_SIZE,
-          start
-        )
-      : null;
-
-    drawSpectrum(
-      getElement("canvasSpectrum"),
-      a,
-      b
-    );
-
-    const readout =
-      getElement("readoutThd");
-
-    readout.textContent = "N/A";
-
-    if (!outputSignal) {
-      readout.textContent = "-";
-      return;
-    }
-
-    // 순수 테스트 사인파에 대해서만 THD 계산
-    // 일반 기타 음원과 Delay는 THD 평가에서 제외
-    if (
-      inputSourceType === "sine" &&
-      lastAppliedEffect?.type !== "delay"
-    ) {
-
-      const thd = calculateTHD(
-        outputSignal,
-        sampleRate,
-        DEFAULT_SINE_FREQUENCY,
-        9
-      );
-
-      if (thd !== null) {
-        readout.textContent =
-          thd.toFixed(4) + " %";
-      }
-    }
-  }
-
-  /* ===== 8. 기존 UI 함수와 연결 ===== */
-
-  /*
-     기존 함수에서 Placeholder가 파형을
-     다시 덮어쓰지 않도록 수정한다.
-
-     현재 설정과 마지막으로 적용된 출력 설정의
-     비교 기능은 그대로 유지한다.
-  */
-
-  refreshEffectStatusDisplay = function () {
-
-    const note =
-      getElement("effectSyncNote");
-
-    if (!outputSignal || !lastAppliedEffect) {
-
-      note.textContent =
-        "아직 처리된 출력 신호가 없습니다. " +
-        "Apply Effect를 누르세요.";
-
-      note.classList.remove("warn");
-      return;
-    }
-
-    const synced =
-      isCurrentSettingAppliedToOutput();
-
-    note.textContent =
-      "현재 출력 신호: " +
-      formatEffectLabel(lastAppliedEffect) +
-      (
-        synced
-          ? " - 현재 선택한 설정과 일치합니다."
-          : " - 설정 변경됨. Apply Effect를 다시 누르세요. " +
-            "(그래프·재생·저장은 이전 적용값 기준)"
-      );
-
-    note.classList.toggle(
-      "warn",
-      !synced
-    );
-  };
-
-  // 기존 입력 처리 함수 실행 후 분석 화면 갱신
-  const oldSetInput = setInputSignal;
-
-  setInputSignal = function (...args) {
-
-    oldSetInput(...args);
-
-    renderAnalysis();
-  };
-
-  // 기존 이펙터 적용 함수 실행 후 분석 화면 갱신
-  const oldApply = applyEffect;
-
-  applyEffect = function () {
-
-    const prev = outputSignal;
-
-    oldApply();
-
-    if (
-      outputSignal &&
-      outputSignal !== prev
-    ) {
-      renderAnalysis();
-    }
-  };
-
-  /* ===== 9. STEP 5 UI 초기화 ===== */
-
-  window.addEventListener(
-    "DOMContentLoaded",
-    () => {
-
-      const panel =
-        getElement("analysisPanel");
-
-      // 파형 확대 및 전체 보기 버튼 추가
-      const row =
-        document.createElement("div");
-
-      row.className = "row";
-
-      const btn =
-        document.createElement("button");
-
-      btn.textContent =
-        "처음 20ms 확대";
-
-      btn.addEventListener(
-        "click",
-        () => {
-
-          zoom20ms = !zoom20ms;
-
-          btn.textContent = zoom20ms
-            ? "전체 파형 보기"
-            : "처음 20ms 확대";
-
-          renderWaveforms();
-        }
-      );
-
-      row.appendChild(btn);
-
-      panel.querySelector("h2").after(row);
-
-      // THD 측정 범위를 명확히 표시
-      getElement(
-        "readoutThd"
-      ).previousElementSibling.textContent =
-        "THD (2~9차, %)";
-
-      // 분석 조건 설명 추가
-      const note =
-        document.createElement("p");
-
-      note.className = "todo-note";
-
-      note.textContent =
-        "THD: 생성한 220Hz 사인파의 Clean/Clipping 출력만 평가. " +
-        "FFT: 4096-point, 입력 중앙의 동일 구간, Hann window.";
-
-      panel.appendChild(note);
-
-      // 현재 개발 단계 갱신
-      document.querySelector(
-        "footer"
-      ).textContent =
-        "Guitar FX Lab - 경희대학교 전자공학과 " +
-        "소프트웨어랩 Term Project - " +
-        "Step 5: Waveform, FFT & THD";
-
-      setStatusMessage(
-        "[STEP 5] 파형, FFT, THD 분석 구현 완료. " +
-        "자동 실험은 다음 단계에서 구현됩니다."
-      );
-    }
-  );
-
-})();
-</script>
-
-<script>
-(() => {
-  "use strict";
-
-  /* =====================================================
-     Guitar FX Lab - STEP 6
-     Quantitative Experiments & Result Export
-
-     실험 1: WAV 입출력 정확도
-     실험 2: Gain별 THD 비교
-     실험 3: Delay 정확도 검증
-     실험 4: 기타 음원 비교 (선택)
-
-     CSV 및 PNG 저장
-     확대 파형 시각화 개선
-  ===================================================== */
-
-  const fs = 44100;
-  const f0 = 220;
-  const seconds = 2;
-  const amp = 0.5;
-
-  const $ = id => document.getElementById(id);
-
-  const num = (v, digits = 6) =>
-    Number.isFinite(v) ? v.toFixed(digits) : "N/A";
-
-  const sine = () =>
-    generateSine(f0, seconds, fs, amp);
-
-  const colors = ["#4cc9f0", "#ff6b6b"];
-
-  /* ===== 1. 확대 파형 시각화 개선 ===== */
-
-  // 짧은 확대 파형은 샘플을 연속선으로 연결한다.
-  const oldWave = drawWaveform;
-
-  drawWaveform = function(
-    canvas, samples, rate, color, duration
-  ) {
-
-    // 전체 파형은 기존 최소/최대 방식 유지
-    if (!samples || !duration || duration > 0.020001) {
-      return oldWave(
-        canvas, samples, rate, color, duration
-      );
-    }
-
-    const c = canvas.getContext("2d");
-
-    const l = 58;
-    const r = canvas.width - 18;
-    const t = 24;
-    const b = canvas.height - 35;
-
-    const X = ms =>
-      l + ms / (duration * 1000) * (r-l);
-
-    const Y = a =>
-      t + (1-a) / 2 * (b-t);
-
-    c.fillStyle = "#0d0d0d";
-    c.fillRect(0, 0, canvas.width, canvas.height);
-
-    c.font = "11px Arial";
-    c.textBaseline = "middle";
-
-    c.strokeStyle = "#303030";
-    c.fillStyle = "#aaa";
-    c.lineWidth = 1;
-
-    function line(x, y, u, v) {
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(u, v);
-      c.stroke();
-    }
-
-    // 시간축 눈금
-    for (let i = 0; i <= 5; i++) {
-
-      const ms = duration * 1000 * i / 5;
-
-      line(X(ms), t, X(ms), b);
-
-      c.textAlign = "center";
-
-      c.fillText(
-        Number(ms.toFixed(3)),
-        X(ms),
-        b + 11
-      );
-    }
-
-    // 진폭축 눈금
-    for (const a of [-1, -0.5, 0, 0.5, 1]) {
-
-      line(l, Y(a), r, Y(a));
-
-      c.textAlign = "right";
-
-      c.fillText(a, l-6, Y(a));
-    }
-
-    c.textAlign = "center";
-
-    c.fillText(
-      "Time (ms)",
-      (l+r)/2,
-      canvas.height-8
-    );
-
-    c.save();
-    c.translate(12, (t+b)/2);
-    c.rotate(-Math.PI/2);
-    c.fillText("Amplitude", 0, 0);
-    c.restore();
-
-    // 진폭 +1과 -1 경계에서 선이 잘리지 않게 한다.
-    c.save();
-
-    c.beginPath();
-    c.rect(l, t-1, r-l, b-t+2);
-    c.clip();
-
-    c.strokeStyle = color;
-    c.lineWidth = 1.5;
-
-    c.beginPath();
-
-    const n = Math.min(
-      samples.length,
-      Math.ceil(duration*rate)
-    );
-
-    for (let i = 0; i < n; i++) {
-
-      const x = X(i/rate*1000);
-      const y = Y(samples[i]);
-
-      if (i === 0) {
-        c.moveTo(x, y);
-      } else {
-        c.lineTo(x, y);
-      }
-    }
-
-    if (n === 1) {
-      c.lineTo(l+1, Y(samples[0]));
-    }
-
-    c.stroke();
-    c.restore();
-
-    c.fillStyle = color;
-    c.textAlign = "left";
-
-    c.fillText(
-      color === colors[0] ? "Input" : "Output",
-      l,
-      10
-    );
-  };
-
-  /* ===== 2. WAV 입출력 오차 실험 ===== */
-
-  /*
-     원본 사인파를 WAV로 변환한 후 다시 읽어
-     양자화 과정에서 발생하는 오차를 측정한다.
-
-     Max Error = max(|x[n] - y[n]|)
-
-     RMSE = sqrt(sum((x[n]-y[n])^2)/N)
-
-     16-bit PCM의 1 LSB = 1/32768
-  */
-
-  runWavIoExperiment = function() {
-
-    const x = sine();
-
-    const d = decodeWav(
-      encodeWav(x, fs, 16)
-    );
-
-    const y = d.samples;
-
-    const same = x.length === y.length;
-
-    if (!same) {
-      return {
-        same,
-        max: null,
-        rmse: null,
-        lsb: null,
-        pass: false
-      };
-    }
-
-    let max = 0;
-    let sum = 0;
-
-    for (let i = 0; i < x.length; i++) {
-
-      const e = x[i] - y[i];
-
-      max = Math.max(max, Math.abs(e));
-
-      sum += e * e;
-    }
-
-    return {
-      same,
-      max,
-
-      rmse: Math.sqrt(sum/x.length),
-
-      lsb: max * 32768,
-
-      pass:
-        max <= 1/32768 &&
-        d.sampleRate === fs &&
-        d.bitDepth === 16
-    };
-  };
-
-  /* ===== 3. Gain별 THD 실험 ===== */
-
-  /*
-     220Hz, 2초, 진폭 0.5 사인파에
-     Gain 1~8의 Overdrive와 Distortion 적용.
-
-     2~9차 고조파 THD를 계산하여 비교한다.
-  */
-
-  runGainThdExperiment = function() {
-
-    const x = sine();
-
-    return {
-
-      clean: calculateTHD(x, fs, f0, 9),
-
-      rows: EXPERIMENT_GAIN_LIST.map(gain => ({
-
-        gain,
-
-        od: calculateTHD(
-          applyOverdrive(x, gain),
-          fs, f0, 9
-        ),
-
-        dist: calculateTHD(
-          applyDistortion(x, gain),
-          fs, f0, 9
-        )
-
-      }))
-    };
-  };
-
-  /* ===== 4. Delay 정확도 실험 ===== */
-
-  /*
-     2초 임펄스 신호에 100~500ms Delay 적용.
-
-     실제 출력 신호에서 Echo 위치를 탐색하여
-     설정 시간과 측정 시간의 차이를 계산한다.
-
-     성공 기준: 시간 오차 1 sample 이하
-  */
-
-  runDelayExperiment = function() {
-
-    const x = generateImpulse(seconds, fs, 0);
-
-    return EXPERIMENT_DELAY_LIST_MS.map(ms => {
-
-      const y = applyDelay(x, fs, ms, 30);
-
-      const m = measureDelay(x, y, fs, ms);
-
-      return {
-
-        ms,
-
-        measured: m?.measuredDelayMs ?? null,
-
-        error: m?.errorMs ?? null,
-
-        percent: m?.errorPercent ?? null,
-
-        samples: m?.measuredDelaySamples ?? null,
-
-        length: y.length,
-
-        pass:
-          m !== null &&
-          m.errorMs <= 1000/fs &&
-          y.length ===
-            x.length + Math.round(fs*ms/1000)
-      };
-    });
-  };
-
-  /* ===== 5. 기타 WAV 비교 실험 ===== */
-
-  /*
-     일반 기타 음원은 여러 주파수 성분이
-     포함되어 있으므로 THD 평가에 사용하지 않는다.
-
-     대신 최대 절대 진폭(Peak),
-     RMS 진폭 및 재생 시간을 비교한다.
-  */
-
-  function guitarExperiment() {
-
-    if (inputSourceType !== "wav" || !inputSignal) {
-      return null;
-    }
-
-    const x = inputSignal;
-    const rate = sampleRate;
-
-    function stats(name, y) {
-
-      let peak = 0;
-      let sum = 0;
-
-      for (const v of y) {
-
-        peak = Math.max(peak, Math.abs(v));
-
-        sum += v*v;
-      }
-
-      return {
-        name,
-        peak,
-        rms: Math.sqrt(sum/y.length),
-        duration: y.length/rate
-      };
-    }
-
-    return {
-
-      file: inputName,
-
-      rate,
-
-      rows: [
-
-        stats("Clean", x),
-
-        stats(
-          "Overdrive G4",
-          applyOverdrive(x, 4)
-        ),
-
-        stats(
-          "Distortion G4",
-          applyDistortion(x, 4)
-        ),
-
-        stats(
-          "Delay 300ms Mix30%",
-          applyDelay(x, rate, 300, 30)
-        )
-      ]
-    };
-  }
-
-  /* ===== 6. 실험 그래프 출력 ===== */
-
-  function chart(
-    canvas,
-    title,
-    xLabel,
-    yLabel,
-    xs,
-    series,
-    yMax
-  ) {
-
-    const c = canvas.getContext("2d");
-
-    const w = canvas.width;
-    const h = canvas.height;
-
-    const l = 65;
-    const r = w-25;
-    const t = 38;
-    const b = h-42;
-
-    const X = i =>
-      l + (r-l)*i/Math.max(1, xs.length-1);
-
-    const Y = v =>
-      b - (b-t)*v/yMax;
-
-    c.fillStyle = "#0d0d0d";
-
-    c.fillRect(0, 0, w, h);
-
-    // 그래프 제목
-    c.font = "13px Arial";
-    c.textBaseline = "middle";
-    c.fillStyle = "#eee";
-    c.textAlign = "left";
-
-    c.fillText(title, l, 14);
-
-    c.font = "11px Arial";
-    c.strokeStyle = "#333";
-    c.lineWidth = 1;
-
-    // 세로축 눈금 및 격자
-    for (let j = 0; j <= 5; j++) {
-
-      const v = yMax*j/5;
-
-      const y = Y(v);
-
-      c.beginPath();
-      c.moveTo(l, y);
-      c.lineTo(r, y);
-      c.stroke();
-
-      c.textAlign = "right";
-      c.fillStyle = "#aaa";
-
-      c.fillText(num(v, 0), l-7, y);
-    }
-
-    // 가로축 눈금
-    xs.forEach((x, i) => {
-
-      c.textAlign = "center";
-
-      c.fillText(x, X(i), b+12);
-    });
-
-    // 축 이름
-    c.textAlign = "center";
-
-    c.fillText(xLabel, (l+r)/2, h-9);
-
-    c.save();
-    c.translate(13, (t+b)/2);
-    c.rotate(-Math.PI/2);
-    c.fillText(yLabel, 0, 0);
-    c.restore();
-
-    // 데이터 계열 출력
-    series.forEach((s, j) => {
-
-      c.strokeStyle = s.color;
-      c.fillStyle = s.color;
-      c.lineWidth = 2;
-
-      // 두 번째 계열은 점선으로 구분
-      c.setLineDash(j === 1 ? [5,4] : []);
-
-      c.beginPath();
-
-      let started = false;
-
-      s.values.forEach((v, i) => {
-
-        if (!Number.isFinite(v)) {
-
-          started = false;
-          return;
-        }
-
-        if (!started) {
-
-          c.moveTo(X(i), Y(v));
-
-          started = true;
-
-        } else {
-
-          c.lineTo(X(i), Y(v));
-        }
-      });
-
-      c.stroke();
-
-      c.setLineDash([]);
-
-      // 측정 지점 표시
-      s.values.forEach((v, i) => {
-
-        if (!Number.isFinite(v)) return;
-
-        c.beginPath();
-
-        c.arc(
-          X(i),
-          Y(v),
-          j === 1 ? 4 : 2.5,
-          0,
-          2*Math.PI
-        );
-
-        if (j === 1) {
-          c.stroke();
-        } else {
-          c.fill();
-        }
-      });
-
-      // 범례
-      c.textAlign = "right";
-
-      c.fillText(
-        s.name,
-        r-j*145,
-        14
-      );
-    });
-  }
-
-  /* ===== 7. 실험 결과 표 출력 ===== */
-
-  function table(id, rows) {
-
-    const body = $(id);
-
-    body.replaceChildren();
-
-    rows.forEach(row => {
-
-      const tr = body.insertRow();
-
-      row.forEach(v => {
-
-        tr.insertCell().textContent = String(v);
-      });
-    });
-  }
-
-  /* ===== 8. 전체 자동 실험 실행 ===== */
-
-  runExperiments = function() {
-
-    try {
-
-      const wav = runWavIoExperiment();
-
-      const thd = runGainThdExperiment();
-
-      const delay = runDelayExperiment();
-
-      const guitar = guitarExperiment();
-
-      // THD 성공 기준
-      const thdPass =
-        Number.isFinite(thd.clean) &&
-        thd.clean < 0.1 &&
-        thd.rows.every(r =>
-          Number.isFinite(r.od) &&
-          Number.isFinite(r.dist)
-        ) &&
-        thd.rows.at(-1).dist >
-          thd.rows[0].dist;
-
-      // 실제 계산 결과 저장
-      experimentResults = {
-
-        wav,
-        thd,
-        delay,
-        guitar,
-        thdPass
-      };
-
-      // 실험 1: WAV 정확도
-      table("tbodyWavIoError", [
-
-        ["Max Abs Error", num(wav.max,12)],
-
-        ["RMSE", num(wav.rmse,12)],
-
-        ["Error (LSB)", num(wav.lsb,6)],
-
-        ["샘플 수 일치", wav.same ? "YES" : "NO"],
-
-        ["1 LSB 기준", wav.pass ? "PASS" : "FAIL"]
-
-      ]);
-
-      // 실험 2: THD 결과
-      table(
-        "tbodyGainThd",
-
-        thd.rows.map(r => [
-
-          r.gain,
-
-          num(r.od),
-
-          num(r.dist)
-        ])
-      );
-
-      // 실험 3: Delay 결과
-      table(
-        "tbodyDelayAccuracy",
-
-        delay.map(r => [
-
-          r.ms,
-
-          num(r.measured,3),
-
-          num(r.error),
-
-          num(r.percent,4)
-        ])
-      );
-
-      $("cleanThdResult").textContent =
-
-        "Clean THD: " +
-        num(thd.clean,9) +
-        "% / 판정: " +
-        (thdPass ? "PASS" : "FAIL");
-
-      // Gain vs THD 그래프
-      chart(
-
-        $("canvasExperiment"),
-
-        "Gain vs THD",
-
-        "Gain",
-
-        "THD (%)",
-
-        thd.rows.map(r => r.gain),
-
-        [
-          {
-            name: "Overdrive",
-            color: colors[0],
-            values: thd.rows.map(r => r.od)
-          },
-
-          {
-            name: "Distortion",
-            color: colors[1],
-            values: thd.rows.map(r => r.dist)
-          }
-        ],
-
-        50
-      );
-
-      // 설정 Delay vs 측정 Delay 그래프
-      chart(
-
-        $("canvasDelayExperiment"),
-
-        "Set vs measured delay",
-
-        "Set delay (ms)",
-
-        "Delay (ms)",
-
-        delay.map(r => r.ms),
-
-        [
-          {
-            name: "Set",
-            color: colors[0],
-            values: delay.map(r => r.ms)
-          },
-
-          {
-            name: "Measured",
-            color: colors[1],
-            values: delay.map(r => r.measured)
-          }
-        ],
-
-        600
-      );
-
-      // 실험 4: 실제 기타 음원
-      $("guitarExperimentNote").textContent =
-
-        guitar
-
-          ? guitar.file +
-            " / " +
-            guitar.rate +
-            " Hz (Mono)"
-
-          : "WAV 입력 없음: 선택 실험 생략";
-
-      table(
-
-        "tbodyGuitarExperiment",
-
-        guitar
-
-          ? guitar.rows.map(r => [
-
-              r.name,
-
-              num(r.peak,6),
-
-              num(r.rms,6),
-
-              num(r.duration,3)
-            ])
-
-          : []
-      );
-
-      // 필수 실험 성공 여부
-      const passed = [
-
-        wav.pass,
-
-        thdPass,
-
-        delay.every(r => r.pass)
-
-      ].filter(Boolean).length;
-
-      $("experimentNote").textContent =
-
-        `필수 실험 ${passed}/3 PASS | ` +
-        "44100 Hz, 2 s, sine 220 Hz / A=0.5, " +
-        "Delay Mix 30%";
-
-      updateFeatureButtons();
-
-      setStatusMessage(
-        "정량 실험 완료: " + passed + "/3 PASS"
-      );
-
-    } catch(e) {
-
-      experimentResults = null;
-
-      updateFeatureButtons();
-
-      console.error(e);
-
-      setStatusMessage(
-        "실험 실패: " + e.message,
-        true
-      );
-    }
-  };
-
-  /* ===== 9. 파일 다운로드 보조 함수 ===== */
-
-  function saveBlob(blob, name) {
-
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-
-    a.href = url;
-    a.download = name;
-
-    document.body.appendChild(a);
-
-    a.click();
-
-    a.remove();
-
-    setTimeout(
-      () => URL.revokeObjectURL(url),
-      1000
-    );
-  }
-
-  /* ===== 10. CSV 결과 저장 ===== */
-
-  exportCSV = function() {
-
-    if (!experimentResults) return;
-
-    const {
-      wav,
-      thd,
-      delay,
-      guitar,
-      thdPass
-    } = experimentResults;
-
-    const rows = [[
-
-      "Experiment",
-      "Condition",
-      "Metric",
-      "Value",
-      "Unit"
-
-    ]];
-
-    const add = (
-      exp, cond, metric, value, unit = ""
-    ) => rows.push([
-
-      exp,
-      cond,
-      metric,
-      value ?? "N/A",
-      unit
-
+  try {
+    const wav = runWavIoExperiment();
+    const thd = runGainThdExperiment();
+    const delay = runDelayExperiment();
+    const guitar = guitarExperiment();
+    // 계획서 기준과 Gain별 비감소 경향을 모두 검사한다.
+    const tolerance = 1e-6; // 부동소수점 계산 오차 허용 범위(%p)
+    const thdPass = Number.isFinite(thd.clean) && thd.clean < 0.1 &&
+      thd.rows.every((r, i, rows) => Number.isFinite(r.od) && Number.isFinite(r.dist) &&
+        (i === 0 || (r.od + tolerance >= rows[i - 1].od && r.dist + tolerance >= rows[i - 1].dist))) &&
+      thd.rows.find(r => r.gain === 1).dist < 0.1 && thd.rows.find(r => r.gain === 4).dist >= 5;
+    experimentResults = { wav, thd, delay, guitar, thdPass };
+    fillTable('tbodyWavIoError', [
+      ['Max Abs Error', num(wav.max, 12)], ['RMSE', num(wav.rmse, 12)],
+      ['Error (LSB)', num(wav.lsb)], ['샘플 수 일치', wav.same ? 'YES' : 'NO'], ['1 LSB 기준', passText(wav.pass)]
     ]);
-
-    // 실험 조건
-    add("Setup","Sine","Sample rate",fs,"Hz");
-
-    add("Setup","Sine","Frequency",f0,"Hz");
-
-    add("Setup","Sine","Duration",seconds,"s");
-
-    add("Setup","Sine","Amplitude",amp);
-
-    add("Setup","Delay","Mix",30,"%");
-
-    // WAV 실험
-    add(
-      "WAV","Round trip","Max error",wav.max
-    );
-
-    add(
-      "WAV","Round trip","RMSE",wav.rmse
-    );
-
-    add(
-      "WAV","Round trip","Error",wav.lsb,"LSB"
-    );
-
-    add(
-      "WAV","Round trip","Same length",wav.same
-    );
-
-    add(
-      "WAV","Round trip","PASS",wav.pass
-    );
-
-    // THD 실험
-    add(
-      "THD","Clean","THD 2-9",thd.clean,"%"
-    );
-
-    add(
-      "THD","Summary","PASS",thdPass
-    );
-
-    thd.rows.forEach(r => {
-
-      add(
-        "THD",
-        "Gain " + r.gain,
-        "Overdrive",
-        r.od,
-        "%"
-      );
-
-      add(
-        "THD",
-        "Gain " + r.gain,
-        "Distortion",
-        r.dist,
-        "%"
-      );
-    });
-
-    // Delay 실험
-    delay.forEach(r => {
-
-      const k = r.ms + " ms";
-
-      add("Delay",k,"Measured",r.measured,"ms");
-
-      add("Delay",k,"Error",r.error,"ms");
-
-      add("Delay",k,"Relative error",r.percent,"%");
-
-      add("Delay",k,"Delay samples",r.samples,"samples");
-
-      add("Delay",k,"Output length",r.length,"samples");
-
-      add("Delay",k,"PASS",r.pass);
-    });
-
-    // 기타 WAV 비교
-    if (guitar) {
-
-      add(
-        "Guitar","Input","Filename",guitar.file
-      );
-
-      add(
-        "Guitar","Input","Sample rate",guitar.rate,"Hz"
-      );
-
-      guitar.rows.forEach(r => {
-
-        add("Guitar",r.name,"Peak",r.peak);
-
-        add("Guitar",r.name,"RMS",r.rms);
-
-        add("Guitar",r.name,"Duration",r.duration,"s");
-      });
-    }
-
-    // CSV 특수문자 처리
-    const csv = rows.map(r =>
-
-      r.map(v =>
-
-        '"' +
-        String(v).replace(/"/g,'""') +
-        '"'
-
-      ).join(",")
-
-    ).join("\r\n");
-
-    // Excel 한글 호환을 위한 UTF-8 BOM
-    saveBlob(
-
-      new Blob(
-        ["\uFEFF", csv],
-        {type:"text/csv;charset=utf-8"}
-      ),
-
-      "experiment_results.csv"
-    );
-  };
-
-  /* ===== 11. 그래프 PNG 저장 ===== */
-
-  exportGraph = function() {
-
-    if (!experimentResults) return;
-
-    const choice = $("graphChoice").value;
-
-    let canvas;
-
-    if (choice === "waveform_comparison") {
-
-      if (!outputSignal) {
-
-        setStatusMessage(
-          "먼저 이펙터를 적용하세요.",
-          true
-        );
-
-        return;
-      }
-
-      // 입력과 출력 파형을 하나의 이미지로 결합
-      const a = $("canvasInputWaveform");
-
-      const b = $("canvasOutputWaveform");
-
-      canvas = document.createElement("canvas");
-
-      canvas.width = a.width + b.width;
-
-      canvas.height = Math.max(a.height,b.height);
-
-      const c = canvas.getContext("2d");
-
-      c.fillStyle = "#0d0d0d";
-
-      c.fillRect(
-        0, 0,
-        canvas.width,
-        canvas.height
-      );
-
-      c.drawImage(a,0,0);
-
-      c.drawImage(b,a.width,0);
-
-    } else if (choice === "spectrum_comparison") {
-
-      if (!outputSignal) {
-
-        setStatusMessage(
-          "먼저 이펙터를 적용하세요.",
-          true
-        );
-
-        return;
-      }
-
-      canvas = $("canvasSpectrum");
-
-    } else {
-
-      canvas = $(
-
-        choice === "thd_comparison"
-
-          ? "canvasExperiment"
-
-          : "canvasDelayExperiment"
-      );
-    }
-
-    canvas.toBlob(blob => {
-
-      if (blob) {
-
-        saveBlob(blob,choice+".png");
-      }
-
-    }, "image/png");
-  };
-
-  /* ===== 12. 실험 기능 활성화 ===== */
-
-  Object.assign(FEATURE_READY, {
-
-    runExperiments: true,
-
-    exportCSV: true,
-
-    exportGraph: true
-  });
-
-  /* ===== 13. STEP 6 UI 추가 ===== */
-
-  window.addEventListener(
-    "DOMContentLoaded",
-    () => {
-
-      const panel = $("experimentPanel");
-
-      // Clean 기준 THD 표시
-      const note = document.createElement("p");
-
-      note.id = "cleanThdResult";
-
-      note.className = "todo-note";
-
-      note.textContent = "Clean THD: 미측정";
-
-      $("canvasExperiment")
-        .parentElement.before(note);
-
-      // Delay 그래프 및 기타 실험 표 추가
-      const extra = document.createElement("div");
-
-      extra.innerHTML = `
-
-        <div class="canvas-box">
-
-          <label>Delay 정확도 그래프</label>
-
-          <canvas
-            id="canvasDelayExperiment"
-            width="1060"
-            height="240">
-          </canvas>
-
-        </div>
-
-        <h3>④ 기타 WAV 비교 (선택)</h3>
-
-        <p
-          class="todo-note"
-          id="guitarExperimentNote">
-          WAV 업로드 후 실험 실행
-        </p>
-
-        <table>
-
-          <thead>
-
-            <tr>
-
-              <th>Effect</th>
-
-              <th>Peak</th>
-
-              <th>RMS</th>
-
-              <th>Duration (s)</th>
-
-            </tr>
-
-          </thead>
-
-          <tbody id="tbodyGuitarExperiment"></tbody>
-
-        </table>
-      `;
-
-      panel.appendChild(extra);
-
-      drawPlaceholder(
-        $("canvasDelayExperiment"),
-        "실험 미실행"
-      );
-
-      // 다운로드할 그래프 선택
-      const select = document.createElement("select");
-
-      select.id = "graphChoice";
-
-      select.setAttribute(
-        "aria-label",
-        "다운로드할 그래프"
-      );
-
-      select.style.cssText =
-        "background:#222;" +
-        "color:#eee;" +
-        "padding:7px;" +
-        "border:1px solid #555";
-
-      [
-
-        ["thd_comparison","Gain vs THD"],
-
-        ["delay_verification","Delay 정확도"],
-
-        ["waveform_comparison","현재 입력/출력 파형"],
-
-        ["spectrum_comparison","현재 FFT 스펙트럼"]
-
-      ].forEach(([value,label]) =>
-
-        select.add(new Option(label,value))
-      );
-
-      $("btnExportGraph").before(select);
-
-      // 개발 단계 표시
-      document.querySelector("footer").textContent =
-
-        "Guitar FX Lab - 소프트웨어랩 Term Project - " +
-        "Step 6: Quantitative Experiments";
-
-      updateFeatureButtons();
-
-      setStatusMessage(
-
-        "[STEP 6] 자동 실험 및 CSV/PNG 저장 구현 완료."
-      );
-    }
-  );
-
-})();
-</script>
-
-<script>
-(() => {
-  "use strict";
-
-  /* =====================================================
-     Guitar FX Lab - STEP 7
-     Final UI & Stability Improvements
-
-     1. 이펙터 설정 초기화
-     2. 임펄스 FFT 분석 제한 안내
-     3. 사용 방법 표시
-     4. 최종 UI 정리
-  ===================================================== */
-
-  const $ = id => document.getElementById(id);
-
-  /* ===== 1. 이펙터 설정 초기화 ===== */
-
-  function resetEffectSettings() {
-
-    stopAudio();
-
-    document.querySelector(
-      'input[name="effectType"][value="clean"]'
-    ).checked = true;
-
-    $("overdriveGain").value = 3;
-    $("distortionGain").value = 5;
-    $("delayTime").value = 300;
-    $("delayMix").value = 30;
-
-    updateParamDisplays();
-    updateEffectControlsUI();
-    refreshEffectStatusDisplay();
+    fillTable('tbodyGainThd', thd.rows.map(r => [r.gain, num(r.od), num(r.dist)]));
+    fillTable('tbodyDelayAccuracy', delay.map(r => [r.ms, num(r.measured, 3), num(r.error), num(r.percent, 4)]));
+    setText('cleanThdResult', `Clean THD: ${num(thd.clean, 9)}% / 판정: ${passText(thdPass)}`);
+    drawExperimentChart(getElement('canvasExperiment'), 'Gain vs THD', 'Gain', 'THD (%)',
+      thd.rows.map(r => r.gain), [
+        { name: 'Overdrive', color: INPUT_COLOR, values: thd.rows.map(r => r.od) },
+        { name: 'Distortion', color: OUTPUT_COLOR, values: thd.rows.map(r => r.dist) }
+      ], 50);
+    drawExperimentChart(getElement('canvasDelayExperiment'), 'Set vs measured delay', 'Set delay (ms)', 'Delay (ms)',
+      delay.map(r => r.ms), [
+        { name: 'Set', color: INPUT_COLOR, values: delay.map(r => r.ms) },
+        { name: 'Measured', color: OUTPUT_COLOR, values: delay.map(r => r.measured) }
+      ], 600);
+    setText('guitarExperimentNote', guitar ? `${guitar.file} / ${guitar.rate} Hz (Mono)` : 'WAV 입력 없음: 선택 실험 생략');
+    fillTable('tbodyGuitarExperiment', guitar ? guitar.rows.map(r => [r.name, num(r.peak), num(r.rms), num(r.duration, 3)]) : []);
+    const passed = [wav.pass, thdPass, delay.every(r => r.pass)].filter(Boolean).length;
+    setText('experimentNote', `필수 실험 ${passed}/3 PASS | 44100 Hz, 2 s, sine 220 Hz / A=0.5, Delay Mix 30%`);
+    setStatusMessage(`정량 실험 완료: ${passed}/3 PASS`);
     updateFeatureButtons();
+  } catch (error) { resetExperiments(); updateFeatureButtons(); reportError('실험 실패', error); }
+}
 
-    setStatusMessage(
-      "설정 초기화 완료. Apply Effect를 누르면 반영됩니다."
-    );
+/* 11. 결과 CSV 및 PNG 저장 */
+function exportCSV() {
+  if (!experimentResults) return;
+  const { wav, thd, delay, guitar, thdPass } = experimentResults;
+  const rows = [['Experiment', 'Condition', 'Metric', 'Value', 'Unit']];
+  const add = (exp, condition, metric, value, unit = '') => rows.push([exp, condition, metric, value ?? 'N/A', unit]);
+  add('Setup', 'Sine', 'Sample rate', DEFAULT_SAMPLE_RATE, 'Hz');
+  add('Setup', 'Sine', 'Frequency', DEFAULT_SINE_FREQUENCY, 'Hz');
+  add('Setup', 'Sine', 'Duration', DEFAULT_SIGNAL_DURATION, 's');
+  add('Setup', 'Sine', 'Amplitude', DEFAULT_SINE_AMPLITUDE);
+  add('Setup', 'Delay', 'Mix', TEST_MIX, '%');
+  add('WAV', 'Round trip', 'Max error', wav.max);
+  add('WAV', 'Round trip', 'RMSE', wav.rmse);
+  add('WAV', 'Round trip', 'Error', wav.lsb, 'LSB');
+  add('WAV', 'Round trip', 'Same length', wav.same);
+  add('WAV', 'Round trip', 'PASS', wav.pass);
+  add('THD', 'Clean', 'THD 2-9', thd.clean, '%');
+  add('THD', 'Summary', 'PASS', thdPass);
+  for (const r of thd.rows) {
+    add('THD', `Gain ${r.gain}`, 'Overdrive', r.od, '%');
+    add('THD', `Gain ${r.gain}`, 'Distortion', r.dist, '%');
   }
-
-  /* ===== 2. 임펄스 스펙트럼 표시 개선 ===== */
-
-  /*
-     현재 FFT는 입력 신호 중앙의 4096개 샘플에
-     Hann Window를 적용한다.
-
-     첫 번째 샘플에만 값이 존재하는 임펄스는
-     이 분석 구간에 포함되지 않으므로,
-     주파수 스펙트럼 대신 안내 문구를 표시한다.
-
-     임펄스는 Delay 시간 검증에만 사용한다.
-  */
-
-  const originalDrawSpectrum = drawSpectrum;
-
-  drawSpectrum = function(
-    canvas, inputSpec, outputSpec
-  ) {
-
-    if (inputSourceType === "impulse") {
-
-      drawPlaceholder(
-        canvas,
-        "임펄스는 Delay 시간 검증용 신호입니다.\n" +
-        "스펙트럼 비교에는 사인파 또는 WAV를 사용하세요."
-      );
-
-      return;
+  for (const r of delay) {
+    const condition = `${r.ms} ms`;
+    add('Delay', condition, 'Measured', r.measured, 'ms');
+    add('Delay', condition, 'Error', r.error, 'ms');
+    add('Delay', condition, 'Relative error', r.percent, '%');
+    add('Delay', condition, 'Delay samples', r.samples, 'samples');
+    add('Delay', condition, 'Output length', r.length, 'samples');
+    add('Delay', condition, 'PASS', r.pass);
+  }
+  if (guitar) {
+    add('Guitar', 'Input', 'Filename', guitar.file);
+    add('Guitar', 'Input', 'Sample rate', guitar.rate, 'Hz');
+    for (const r of guitar.rows) {
+      add('Guitar', r.name, 'Peak', r.peak);
+      add('Guitar', r.name, 'RMS', r.rms);
+      add('Guitar', r.name, 'Duration', r.duration, 's');
     }
-
-    return originalDrawSpectrum(
-      canvas,
-      inputSpec,
-      outputSpec
-    );
+  }
+  // CSV 따옴표 이스케이프 및 사용자 파일명의 수식 해석 방지.
+  const quote = value => {
+    let text = String(value);
+    if (typeof value === 'string' && /^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
   };
+  const csv = rows.map(row => row.map(quote).join(',')).join('\r\n');
+  saveBlob(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), 'experiment_results.csv');
+}
 
-  /* ===== 3. 최종 UI 구성 ===== */
-
-  window.addEventListener(
-    "DOMContentLoaded",
-    () => {
-
-      // 설정 초기화 버튼
-      const resetButton =
-        document.createElement("button");
-
-      resetButton.textContent = "Reset Settings";
-
-      resetButton.addEventListener(
-        "click",
-        resetEffectSettings
-      );
-
-      $("btnApplyEffect").after(resetButton);
-
-      // 간단한 사용 방법
-      const guide = document.createElement("section");
-
-      guide.className = "panel";
-
-      guide.innerHTML = `
-        <h2>Quick Guide</h2>
-
-        <ol style="margin:6px 0;padding-left:22px">
-
-          <li>
-            기타 WAV 파일을 업로드하거나
-            테스트 신호를 생성합니다.
-          </li>
-
-          <li>
-            이펙터 종류와 파라미터를 설정합니다.
-          </li>
-
-          <li>
-            Apply Effect를 눌러 신호를 처리합니다.
-          </li>
-
-          <li>
-            원본과 처리음을 재생하고
-            파형 및 스펙트럼을 비교합니다.
-          </li>
-
-          <li>
-            Run Experiment로 정량적 결과를 확인합니다.
-          </li>
-
-          <li>
-            WAV, CSV 및 PNG 파일을 저장합니다.
-          </li>
-
-        </ol>
-
-        <p class="todo-note">
-          지원 형식: 16-bit PCM WAV, Mono/Stereo
-          (Stereo는 Mono로 변환)
-        </p>
-      `;
-
-      $("inputPanel").before(guide);
-
-      // 실험 조건 및 성공 기준
-      const criteria = document.createElement("div");
-
-      criteria.className = "todo-note";
-
-      criteria.innerHTML = `
-
-        <h3>Evaluation Criteria</h3>
-
-        <ul style="padding-left:20px">
-
-          <li>
-            WAV: 최대 입출력 오차 1 LSB 이하
-          </li>
-
-          <li>
-            THD: Clean 0.1% 미만,
-            Gain 증가에 따른 왜곡 증가 확인
-          </li>
-
-          <li>
-            Delay: 설정 시간 대비 측정 오차
-            1 sample 이하
-          </li>
-
-        </ul>
-      `;
-
-      $("experimentPanel").appendChild(criteria);
-
-      // 최종 개발 단계 표시
-      document.querySelector("footer").textContent =
-
-        "Guitar FX Lab | " +
-        "경희대학교 전자공학과 소프트웨어랩 Term Project | " +
-        "Version 1.0";
-
-      setStatusMessage(
-        "[Version 1.0] Guitar FX Lab - " +
-        "입력 신호를 선택하여 시작하세요."
-      );
-
-      updateFeatureButtons();
-
-    }
-  );
-
-})();
-</script>
-
-<script>
-(() => {
-  "use strict";
-
-  /* =====================================================
-     STEP 7 - 파형 확대 기능 개선
-
-     기존: 처음 20ms 고정 확대
-     변경: 최대 절대 진폭 주변 20ms 자동 확대
-  ===================================================== */
-
-  const originalDrawWaveform = drawWaveform;
-
-  // 최대 절대 진폭이 발생하는 샘플 위치 탐색
-  function findPeakIndex(samples) {
-
-    let peak = 0;
-    let peakIndex = 0;
-
-    for (let i = 0; i < samples.length; i++) {
-
-      const amplitude = Math.abs(samples[i]);
-
-      if (amplitude > peak) {
-        peak = amplitude;
-        peakIndex = i;
-      }
-    }
-
-    return peakIndex;
+function exportGraph() {
+  const choice = getElement('graphChoice').value;
+  if (getElement('btnExportGraph').disabled) return;
+  let canvas;
+  if (choice === 'waveform_comparison') {
+    // 입력과 출력의 현재 파형을 하나의 PNG 이미지로 합친다.
+    const a = getElement('canvasInputWaveform'), b = getElement('canvasOutputWaveform');
+    canvas = document.createElement('canvas');
+    canvas.width = a.width + b.width; canvas.height = Math.max(a.height, b.height);
+    const c = canvas.getContext('2d');
+    c.fillStyle = GRAPH_BG; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.drawImage(a, 0, 0); c.drawImage(b, a.width, 0);
+  } else {
+    const canvasIds = { thd_comparison: 'canvasExperiment', delay_verification: 'canvasDelayExperiment', spectrum_comparison: 'canvasSpectrum' };
+    canvas = getElement(canvasIds[choice]);
   }
+  canvas.toBlob(blob => {
+    if (blob) saveBlob(blob, `${choice}.png`);
+    else setStatusMessage('그래프 저장 실패', true);
+  }, 'image/png');
+}
 
-  // 확대 구간 시작 위치 계산
-  function findZoomStart(samples, rate, duration) {
-
-    const count = Math.ceil(rate * duration);
-    const peakIndex = findPeakIndex(samples);
-
-    const start =
-      peakIndex - Math.floor(count / 2);
-
-    // 배열 범위를 벗어나지 않도록 제한
-    return Math.max(
-      0,
-      Math.min(start, samples.length - count)
-    );
-  }
-
-  // 기존 파형 출력 함수 확장
-  drawWaveform = function(
-    canvas,
-    samples,
-    rate,
-    color,
-    duration
-  ) {
-
-    // 전체 파형 모드는 기존 방식 유지
-    if (
-      !samples ||
-      !inputSignal ||
-      !duration ||
-      duration > 0.020001 ||
-      inputSignal.length <= Math.ceil(rate * duration)
-    ) {
-
-      return originalDrawWaveform(
-        canvas,
-        samples,
-        rate,
-        color,
-        duration
-      );
+/* 12. 이벤트 연결 및 초기화: 모든 버튼은 한 곳에서 연결한다. */
+function initApp() {
+  const actions = {
+    btnLoadWav: () => getElement('wavFileInput').click(),
+    btnGenerateSine: () => selectTestSignal('sine'),
+    btnGenerateImpulse: () => selectTestSignal('impulse'),
+    btnApplyEffect: applyEffect,
+    btnResetSettings: resetEffectSettings,
+    btnPlayOriginal: () => playAudio('original'),
+    btnPlayProcessed: () => playAudio('processed'),
+    btnStopAudio: stopAudio,
+    btnDownloadWav: downloadWav,
+    btnRunExperiment: runExperiments,
+    btnExportCSV: exportCSV,
+    btnExportGraph: exportGraph,
+    btnZoom: () => {
+      zoom20ms = !zoom20ms;
+      setText('btnZoom', zoom20ms ? '전체 파형 보기' : '최대 진폭 주변 20ms 확대');
+      renderWaveforms();
     }
-
-    // 입력 신호를 기준으로 확대 위치 결정
-    const start = findZoomStart(
-      inputSignal,
-      rate,
-      duration
-    );
-
-    const count = Math.ceil(rate * duration);
-    const end = start + count;
-
-    // 입력과 출력에 동일한 시간 구간 적용
-    const zoomSamples = samples.subarray(
-      start,
-      end
-    );
-
-    originalDrawWaveform(
-      canvas,
-      zoomSamples,
-      rate,
-      color,
-      duration
-    );
-
-    // 실제 확대된 시간 구간 표시
-    const startMs = start / rate * 1000;
-    const endMs = startMs + duration * 1000;
-
-    const ctx = canvas.getContext("2d");
-
-    ctx.save();
-
-    ctx.font = "11px Arial";
-    ctx.fillStyle = "#bbbbbb";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-
-    ctx.fillText(
-      startMs.toFixed(2) +
-      " ~ " +
-      endMs.toFixed(2) +
-      " ms",
-      canvas.width - 18,
-      10
-    );
-
-    ctx.restore();
   };
+  for (const [id, handler] of Object.entries(actions)) getElement(id).addEventListener('click', handler);
+  getElement('wavFileInput').addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    loadWav(file);
+  });
+  document.querySelectorAll('input[name="effectType"]').forEach(radio => radio.addEventListener('change', updateEffectControlsUI));
+  for (const id of Object.keys(DEFAULT_PARAMS)) getElement(id).addEventListener('input', updateEffectControlsUI);
+  getElement('graphChoice').addEventListener('change', updateFeatureButtons);
+  updateSignalInfoDisplay();
+  resetExperiments();
+  renderAnalysis();
+  updateEffectControlsUI();
+}
 
-  // 확대 버튼 문구 수정
-  window.addEventListener(
-    "DOMContentLoaded",
-    () => {
-
-      const panel = document.getElementById(
-        "analysisPanel"
-      );
-
-      const zoomButton = Array.from(
-        panel.querySelectorAll("button")
-      ).find(button =>
-        button.textContent.trim() ===
-        "처음 20ms 확대"
-      );
-
-      if (zoomButton) {
-
-        zoomButton.textContent =
-          "최대 진폭 주변 20ms 확대";
-
-        zoomButton.addEventListener(
-          "click",
-          () => {
-
-            if (
-              zoomButton.textContent.trim() ===
-              "처음 20ms 확대"
-            ) {
-
-              zoomButton.textContent =
-                "최대 진폭 주변 20ms 확대";
-            }
-          }
-        );
-      }
-
-      // 확대 방식 설명 추가
-      const note = document.createElement("p");
-
-      note.className = "todo-note";
-
-      note.textContent =
-        "20ms 확대: 입력 신호의 최대 절대 진폭 주변을 " +
-        "자동으로 선택합니다. 입력과 출력은 동일한 " +
-        "시간 구간을 사용합니다. 그래프 상단에는 실제 " +
-        "시간 범위를 표시하며, 가로축은 확대 구간의 " +
-        "시작점을 기준으로 표시합니다.";
-
-      panel.appendChild(note);
-
-    }
-  );
-
-})();
+window.addEventListener('DOMContentLoaded', initApp);
 </script>
-
 </body>
 </html>
