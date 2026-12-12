@@ -4441,5 +4441,198 @@ window.addEventListener(
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================
+     Guitar FX Lab - STEP 7
+     Final UI & Stability Improvements
+
+     1. 이펙터 설정 초기화
+     2. 임펄스 FFT 분석 제한 안내
+     3. 사용 방법 표시
+     4. 최종 UI 정리
+  ===================================================== */
+
+  const $ = id => document.getElementById(id);
+
+  /* ===== 1. 이펙터 설정 초기화 ===== */
+
+  function resetEffectSettings() {
+
+    stopAudio();
+
+    document.querySelector(
+      'input[name="effectType"][value="clean"]'
+    ).checked = true;
+
+    $("overdriveGain").value = 3;
+    $("distortionGain").value = 5;
+    $("delayTime").value = 300;
+    $("delayMix").value = 30;
+
+    updateParamDisplays();
+    updateEffectControlsUI();
+    refreshEffectStatusDisplay();
+    updateFeatureButtons();
+
+    setStatusMessage(
+      "설정 초기화 완료. Apply Effect를 누르면 반영됩니다."
+    );
+  }
+
+  /* ===== 2. 임펄스 스펙트럼 표시 개선 ===== */
+
+  /*
+     현재 FFT는 입력 신호 중앙의 4096개 샘플에
+     Hann Window를 적용한다.
+
+     첫 번째 샘플에만 값이 존재하는 임펄스는
+     이 분석 구간에 포함되지 않으므로,
+     주파수 스펙트럼 대신 안내 문구를 표시한다.
+
+     임펄스는 Delay 시간 검증에만 사용한다.
+  */
+
+  const originalDrawSpectrum = drawSpectrum;
+
+  drawSpectrum = function(
+    canvas, inputSpec, outputSpec
+  ) {
+
+    if (inputSourceType === "impulse") {
+
+      drawPlaceholder(
+        canvas,
+        "임펄스는 Delay 시간 검증용 신호입니다.\n" +
+        "스펙트럼 비교에는 사인파 또는 WAV를 사용하세요."
+      );
+
+      return;
+    }
+
+    return originalDrawSpectrum(
+      canvas,
+      inputSpec,
+      outputSpec
+    );
+  };
+
+  /* ===== 3. 최종 UI 구성 ===== */
+
+  window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+      // 설정 초기화 버튼
+      const resetButton =
+        document.createElement("button");
+
+      resetButton.textContent = "Reset Settings";
+
+      resetButton.addEventListener(
+        "click",
+        resetEffectSettings
+      );
+
+      $("btnApplyEffect").after(resetButton);
+
+      // 간단한 사용 방법
+      const guide = document.createElement("section");
+
+      guide.className = "panel";
+
+      guide.innerHTML = `
+        <h2>Quick Guide</h2>
+
+        <ol style="margin:6px 0;padding-left:22px">
+
+          <li>
+            기타 WAV 파일을 업로드하거나
+            테스트 신호를 생성합니다.
+          </li>
+
+          <li>
+            이펙터 종류와 파라미터를 설정합니다.
+          </li>
+
+          <li>
+            Apply Effect를 눌러 신호를 처리합니다.
+          </li>
+
+          <li>
+            원본과 처리음을 재생하고
+            파형 및 스펙트럼을 비교합니다.
+          </li>
+
+          <li>
+            Run Experiment로 정량적 결과를 확인합니다.
+          </li>
+
+          <li>
+            WAV, CSV 및 PNG 파일을 저장합니다.
+          </li>
+
+        </ol>
+
+        <p class="todo-note">
+          지원 형식: 16-bit PCM WAV, Mono/Stereo
+          (Stereo는 Mono로 변환)
+        </p>
+      `;
+
+      $("inputPanel").before(guide);
+
+      // 실험 조건 및 성공 기준
+      const criteria = document.createElement("div");
+
+      criteria.className = "todo-note";
+
+      criteria.innerHTML = `
+
+        <h3>Evaluation Criteria</h3>
+
+        <ul style="padding-left:20px">
+
+          <li>
+            WAV: 최대 입출력 오차 1 LSB 이하
+          </li>
+
+          <li>
+            THD: Clean 0.1% 미만,
+            Gain 증가에 따른 왜곡 증가 확인
+          </li>
+
+          <li>
+            Delay: 설정 시간 대비 측정 오차
+            1 sample 이하
+          </li>
+
+        </ul>
+      `;
+
+      $("experimentPanel").appendChild(criteria);
+
+      // 최종 개발 단계 표시
+      document.querySelector("footer").textContent =
+
+        "Guitar FX Lab | " +
+        "경희대학교 전자공학과 소프트웨어랩 Term Project | " +
+        "Version 1.0";
+
+      setStatusMessage(
+        "[Version 1.0] Guitar FX Lab - " +
+        "입력 신호를 선택하여 시작하세요."
+      );
+
+      updateFeatureButtons();
+
+    }
+  );
+
+})();
+</script>
+
 </body>
 </html>
