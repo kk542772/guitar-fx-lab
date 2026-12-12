@@ -100,7 +100,39 @@
 
 
 
+\## STEP 5. 파형, FFT 및 THD 분석 구현
 
+
+
+\- 사용 도구: ChatGPT
+
+\- 구현 목적: 이펙터 적용 전후의 신호 변화 및 왜곡 정도 정량화
+
+\- 구현 내용: Canvas 파형 출력, 20ms 확대, 4096-point Radix-2 FFT, Hann Window, 2\~9차 고조파 THD 계산
+
+\- 검증 환경: Windows, Microsoft Edge
+
+\- 실제 검증 결과:
+
+&#x20; - Clean THD: 약 1.2117e-7%
+
+&#x20; - Gain 4 Overdrive THD: 17.340613%
+
+&#x20; - Gain 4 Distortion THD: 23.247806%
+
+&#x20; - Gain 8 Overdrive THD: 30.041970%
+
+&#x20; - Gain 8 Distortion THD: 35.331944%
+
+&#x20; - FFT 최대 피크 주파수: 215.33203125Hz
+
+&#x20; - FFT 주파수 분해능: 10.7666015625Hz
+
+&#x20; - Gain 증가에 따른 THD 증가 경향 확인
+
+\- 개선 사항: 확대 파형의 일부 선 끊김 현상 발견. 다음 단계에서 시각화 방식 개선 예정.
+
+\- 한계: FFT의 유한한 주파수 분해능으로 인해 실제 주파수와 피크 위치 간 오차가 발생함. 일반 기타 음원의 THD는 평가 대상에서 제외함.
 
 
 
