@@ -4634,5 +4634,186 @@ window.addEventListener(
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================
+     STEP 7 - 파형 확대 기능 개선
+
+     기존: 처음 20ms 고정 확대
+     변경: 최대 절대 진폭 주변 20ms 자동 확대
+  ===================================================== */
+
+  const originalDrawWaveform = drawWaveform;
+
+  // 최대 절대 진폭이 발생하는 샘플 위치 탐색
+  function findPeakIndex(samples) {
+
+    let peak = 0;
+    let peakIndex = 0;
+
+    for (let i = 0; i < samples.length; i++) {
+
+      const amplitude = Math.abs(samples[i]);
+
+      if (amplitude > peak) {
+        peak = amplitude;
+        peakIndex = i;
+      }
+    }
+
+    return peakIndex;
+  }
+
+  // 확대 구간 시작 위치 계산
+  function findZoomStart(samples, rate, duration) {
+
+    const count = Math.ceil(rate * duration);
+    const peakIndex = findPeakIndex(samples);
+
+    const start =
+      peakIndex - Math.floor(count / 2);
+
+    // 배열 범위를 벗어나지 않도록 제한
+    return Math.max(
+      0,
+      Math.min(start, samples.length - count)
+    );
+  }
+
+  // 기존 파형 출력 함수 확장
+  drawWaveform = function(
+    canvas,
+    samples,
+    rate,
+    color,
+    duration
+  ) {
+
+    // 전체 파형 모드는 기존 방식 유지
+    if (
+      !samples ||
+      !inputSignal ||
+      !duration ||
+      duration > 0.020001 ||
+      inputSignal.length <= Math.ceil(rate * duration)
+    ) {
+
+      return originalDrawWaveform(
+        canvas,
+        samples,
+        rate,
+        color,
+        duration
+      );
+    }
+
+    // 입력 신호를 기준으로 확대 위치 결정
+    const start = findZoomStart(
+      inputSignal,
+      rate,
+      duration
+    );
+
+    const count = Math.ceil(rate * duration);
+    const end = start + count;
+
+    // 입력과 출력에 동일한 시간 구간 적용
+    const zoomSamples = samples.subarray(
+      start,
+      end
+    );
+
+    originalDrawWaveform(
+      canvas,
+      zoomSamples,
+      rate,
+      color,
+      duration
+    );
+
+    // 실제 확대된 시간 구간 표시
+    const startMs = start / rate * 1000;
+    const endMs = startMs + duration * 1000;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.save();
+
+    ctx.font = "11px Arial";
+    ctx.fillStyle = "#bbbbbb";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(
+      startMs.toFixed(2) +
+      " ~ " +
+      endMs.toFixed(2) +
+      " ms",
+      canvas.width - 18,
+      10
+    );
+
+    ctx.restore();
+  };
+
+  // 확대 버튼 문구 수정
+  window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+      const panel = document.getElementById(
+        "analysisPanel"
+      );
+
+      const zoomButton = Array.from(
+        panel.querySelectorAll("button")
+      ).find(button =>
+        button.textContent.trim() ===
+        "처음 20ms 확대"
+      );
+
+      if (zoomButton) {
+
+        zoomButton.textContent =
+          "최대 진폭 주변 20ms 확대";
+
+        zoomButton.addEventListener(
+          "click",
+          () => {
+
+            if (
+              zoomButton.textContent.trim() ===
+              "처음 20ms 확대"
+            ) {
+
+              zoomButton.textContent =
+                "최대 진폭 주변 20ms 확대";
+            }
+          }
+        );
+      }
+
+      // 확대 방식 설명 추가
+      const note = document.createElement("p");
+
+      note.className = "todo-note";
+
+      note.textContent =
+        "20ms 확대: 입력 신호의 최대 절대 진폭 주변을 " +
+        "자동으로 선택합니다. 입력과 출력은 동일한 " +
+        "시간 구간을 사용합니다. 그래프 상단에는 실제 " +
+        "시간 범위를 표시하며, 가로축은 확대 구간의 " +
+        "시작점을 기준으로 표시합니다.";
+
+      panel.appendChild(note);
+
+    }
+  );
+
+})();
+</script>
+
 </body>
 </html>
